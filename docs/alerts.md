@@ -147,11 +147,17 @@ would (an `Accept` header naming `text/html`, a browser's user agent) with
 the edge check key, and expects a 200 with the page's ETag and exactly one
 Web Analytics beacon. A missing ETag or a second beacon means Cloudflare is
 rewriting the site's HTML again, which costs the 304s crawlers rely on
-(`docs/search-engines.md`, section 7), and is an attention item. Any other
+(`docs/search-engines.md`, section 7), and is an attention item. The one
+exception is Bot Fight Mode, on by the operator's choice since 2026-12-01:
+it always brings Cloudflare's JavaScript Detections, which inserts
+`/cdn-cgi/challenge-platform/scripts/jsd/main.js` into every page and
+strips the ETag by design, so a missing ETag with that script in the page
+reads `ok` (recorded as `detections: true`). A second beacon is still an
+item with the script present. Any other
 answer (another status, a challenge, no answer) reads `unknown` and raises
 nothing; the smoke test reports a site that does not answer, and the edge
 check a challenge. The result is under `checks.html_rewrite` in the run
-status, with `etag`, `beacons` and `content_encoding`.
+status, with `etag`, `beacons`, `detections` and `content_encoding`.
 
 **Edge check.** The zone's WAF rules challenge every page request they
 cannot vouch for, and the run's own checks pass with the check key
@@ -195,7 +201,7 @@ Worker's daily check does not read them.
 | Restored from the weekly snapshot | Both nightly backups were missing or damaged | Find out what removed or damaged them; nothing to restore by hand |
 | Expiry check: a token expires or is not active | The token was made with an end date, or was disabled | Make a new token with the same permissions and replace the repository secret |
 | Expiry check: the domain expires | The registration is close to its end | Check auto-renew and the payment method in the dashboard's Registrar section |
-| Cloudflare is rewriting the site's HTML again | The Web Analytics site was switched to its automatic setup, or Email Obfuscation, Automatic HTTPS Rewrites or Replace insecure JavaScript was turned on | Web Analytics, lmiawatch.ca, Manage site: "Enable with JS Snippet installation"; turn the three zone features off. Check with `curl -sI -H 'Accept: text/html' -H "x-lmiawatch-check: $KEY" https://lmiawatch.ca/` (`$KEY` holding the check key; without it the edge answers 403), which must show an `etag` |
+| Cloudflare is rewriting the site's HTML again | The Web Analytics site was switched to its automatic setup, or Email Obfuscation, Automatic HTTPS Rewrites or Replace insecure JavaScript was turned on (Bot Fight Mode's JavaScript Detections also strips the ETag, and the check allows for it) | Web Analytics, lmiawatch.ca, Manage site: "Enable with JS Snippet installation"; turn the three zone features off. Check with `curl -sI -H 'Accept: text/html' -H "x-lmiawatch-check: $KEY" https://lmiawatch.ca/` (`$KEY` holding the check key; without it the edge answers 403), which must show an `etag` while Bot Fight Mode is off; with it on, the same browser-like request as a GET (without `-I`) must carry `data-cf-beacon` exactly once |
 | The edge challenge is off | A browser-like request without the check key got the home page: the rule `challenge` was removed, switched off or changed in the dashboard, or a later `--apply` ran with `--without-challenge` | `python pipeline/scripts/edge_rules.py --token-file <token file> --key-file <key file> --check` names the difference; `--apply` puts the four rules back (`docs/traffic-limits.md`, section 1). Security, WAF, Custom rules in the dashboard shows what is on the zone now |
-| The edge refused the run's check key | The secret `EDGE_CHECK_KEY` and the key in the rule `check_key` differ (a rotation half done, or a rule edited by hand) | `--check` with the key from the secret: "rule check_key: expression differs" confirms it. Apply the rules with the key in the secret, or set the secret to the key in the rule. Until then the smoke test reads `unverifiable` and the HTML check `unknown` |
+| The edge refused the run's check key | The secret `EDGE_CHECK_KEY` and the key in the rule `check_key` differ (a rotation half done, or a rule edited by hand), or Bot Fight Mode challenged the runner, which no rule can exempt from it (`docs/traffic-limits.md`, section 4; `--check` then finds no difference) | `--check` with the key from the secret: "rule check_key: expression differs" confirms it. Apply the rules with the key in the secret, or set the secret to the key in the rule. Until then the smoke test reads `unverifiable` and the HTML check `unknown` If `--check` finds no difference, Bot Fight Mode is challenging the runner (`docs/traffic-limits.md`, section 4). |
 | EDGE_CHECK_KEY is not set for the run | The repository secret is missing, empty, or not 64 lower-case hex characters (a malformed key is never sent) | Set the secret to the key in the rule (`docs/traffic-limits.md`, section 1, "The check key"); if that key is lost, make a new one and apply the rules with it |

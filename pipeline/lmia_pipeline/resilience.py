@@ -229,8 +229,15 @@ SMOKE_TIMEOUT_S = 30.0
 EMPLOYER_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 # Text of Cloudflare's challenge and block pages. The edge answers a challenge
 # with 403 or, in Under Attack Mode, 503; neither says anything about the Worker.
-CHALLENGE_MARKERS = ("cf-chl", "challenge-platform", "just a moment...", "attention required! | cloudflare",
-                     "cf-error-details", "sorry, you have been blocked")
+# A challenge page loads its script from /cdn-cgi/challenge-platform/h/ and
+# sets window._cf_chl_opt. A bare "challenge-platform" would match every
+# ordinary page while Bot Fight Mode is on, since JavaScript Detections
+# inserts /cdn-cgi/challenge-platform/scripts/jsd/main.js into each one.
+CHALLENGE_MARKERS = ("cf-chl", "_cf_chl_opt", "challenge-platform/h/", "just a moment...")
+# Cloudflare's block page. cf-error-details may also be in Cloudflare's own
+# 5xx pages (a Worker that throws answers 500 with one), which cannot be told
+# from the Worker's fault and must read as broken, so these count only on a 403.
+BLOCK_MARKERS = ("attention required! | cloudflare", "cf-error-details", "sorry, you have been blocked")
 MAX_BODY = 2_000_000
 
 VERDICTS = ("ok", "broken", "unverifiable")
@@ -264,7 +271,9 @@ def _challenge(resp: Any, body: str) -> bool:
     if headers.get("cf-mitigated") == "challenge":
         return True
     low = body[:20_000].lower()
-    return any(m in low for m in CHALLENGE_MARKERS)
+    if any(m in low for m in CHALLENGE_MARKERS):
+        return True
+    return _status_code(resp) == 403 and any(m in low for m in BLOCK_MARKERS)
 
 
 def judge_answer(path: str, status: int, body: str, challenge: bool, data_date: str | None) -> Attempt:
@@ -761,6 +770,13 @@ HTML_CHECK_AGENT = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
                     "Chrome/130.0.0.0 Safari/537.36")
 HTML_CHECK_HEADERS = {"Accept": HTML_CHECK_ACCEPT, "User-Agent": HTML_CHECK_AGENT, "Accept-Encoding": "gzip"}
 BEACON_MARK = "data-cf-beacon"
+# Bot Fight Mode (on since 2026-12-01, the operator's choice) always brings
+# Cloudflare's JavaScript Detections, which inserts this script into every
+# HTML page and, by Cloudflare's own documentation, strips the ETag from
+# every page it is inserted into. With the script present a missing ETag is
+# expected; the second-beacon test still applies, and a missing ETag without
+# the script is still a rewrite to chase.
+DETECTIONS_MARK = "/cdn-cgi/challenge-platform/scripts/jsd/main.js"
 REWRITE_ITEM_START = "Cloudflare is rewriting the site's HTML again"
 
 
@@ -772,11 +788,14 @@ def _text(resp: Any) -> str:
 
 
 def check_html_rewrite(http: Any, site_url: str, now: datetime, env: Mapping[str, str] | None = None) -> dict[str, Any]:
-    """The home page as a browser receives it. "ok": 200 with an ETag and
-    exactly one Web Analytics beacon. "rewritten", with an item: the ETag is
-    gone or the beacon appears more than once. "unknown", no item: any other
-    answer, a challenge, or no answer (an unreachable site is the smoke test's
-    to report, a challenge the edge check's). Never raises."""
+    """The home page as a browser receives it. "ok": 200 with exactly one Web
+    Analytics beacon, and an ETag unless Cloudflare's JavaScript Detections
+    script is in the page (it strips the ETag by design; detections records
+    whether it was). "rewritten", with an item: the beacon appears more than
+    once, or the ETag is gone with no detections script to account for it.
+    "unknown", no item: any other answer, a challenge, or no answer (an
+    unreachable site is the smoke test's to report, a challenge the edge
+    check's). Never raises."""
     host = domain_of(site_url)
     if not host:
         return {"state": "unknown", "detail": "no site address configured"}
@@ -791,7 +810,7 @@ def check_html_rewrite(http: Any, site_url: str, now: datetime, env: Mapping[str
     headers = _headers(resp)
     body = _text(resp)
     out.update(status=status, etag="etag" in headers, beacons=body.count(BEACON_MARK),
-               content_encoding=headers.get("content-encoding"))
+               detections=DETECTIONS_MARK in body, content_encoding=headers.get("content-encoding"))
     if status != 200:
         out.update(state="unknown", detail=f"HTTP {status}")
         return out
@@ -799,7 +818,7 @@ def check_html_rewrite(http: Any, site_url: str, now: datetime, env: Mapping[str
         out.update(state="unknown", detail="the edge answered with a challenge")
         return out
     wrong = []
-    if not out["etag"]:
+    if not out["etag"] and not out["detections"]:
         wrong.append("no ETag")
     if out["beacons"] > 1:
         wrong.append(f"{out['beacons']} beacons")
@@ -810,7 +829,7 @@ def check_html_rewrite(http: Any, site_url: str, now: datetime, env: Mapping[str
             f"and Email Obfuscation, Automatic HTTPS Rewrites and Replace insecure JavaScript must be off."))
     elif out["beacons"] == 0:
         # Not the edge: the template lost its beacon. The site's tests catch that.
-        out.update(state="unknown", detail="200 with an ETag but no beacon in the page")
+        out.update(state="unknown", detail="200 but no beacon in the page")
     else:
         out["state"] = "ok"
     return out

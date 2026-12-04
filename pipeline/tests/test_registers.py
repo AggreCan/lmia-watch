@@ -407,3 +407,13 @@ def test_export_rows_list_every_register_with_its_state(conn, fixtures, fake_cli
     assert nl["terms_url"] == "https://www.gov.nl.ca/disclaimer/"
     assert rows["aip_nb"]["state"] == "not_read" and rows["aip_nb"]["format"] == "pdf"
     assert eid
+
+
+def test_a_page_carrying_cloudflare_javascript_detections_is_not_a_challenge():
+    # A site running Bot Fight Mode inserts this script into every page; a
+    # real challenge page loads from /cdn-cgi/challenge-platform/h/ and sets _cf_chl_opt.
+    page = (b"<html><body><table><tr><td>Acme Farms Ltd</td></tr></table><script>var u="
+            b"'/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a648';</script></body></html>")
+    assert R.is_challenge(page) is False
+    for marker in (b"window._cf_chl_opt={cType:'managed'};", b"<script src='/cdn-cgi/challenge-platform/h/b/orchestrate/x'>"):
+        assert R.is_challenge(b"<html><body>" + marker + b"</body></html>") is True, marker

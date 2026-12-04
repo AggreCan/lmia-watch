@@ -219,6 +219,15 @@ def test_a_page_answering_5xx_twice_is_broken():
     assert [u for u, _ in http.calls].count(BASE + "/search") == 2 and len(http.calls) == 5
 
 
+def test_a_worker_crash_served_as_cloudflares_error_page_is_broken():
+    crash = ("<!DOCTYPE html><html><head><title>Worker threw exception | lmiawatch.ca | Cloudflare</title></head>"
+             "<body><div id='cf-error-details'><h1>Error 1101</h1></div></body></html>")
+    http = site(**{"/search": [Resp(500, crash), Resp(500, crash)]})
+    result, _ = run_smoke(http)
+    assert result["verdict"] == "broken"
+    assert result["detail"] == "/search answered 500 and 500"
+
+
 def test_a_5xx_that_recovers_is_ok():
     http = site(**{"/": [Resp(503, "busy"), page()]})
     result, _ = run_smoke(http)
@@ -656,7 +665,7 @@ def test_the_html_check_asks_like_a_browser_and_passes_a_page_left_alone():
     http = FakeHttp({HOME: home_page()})
     result = resilience.check_html_rewrite(http, SITE, NOW)
     assert result == {"checked_at": "2026-10-22T00:50:00+00:00", "status": 200, "etag": True, "beacons": 1,
-                      "content_encoding": "gzip", "state": "ok"}
+                      "detections": False, "content_encoding": "gzip", "state": "ok"}
     [(url, headers)] = http.calls
     assert url == HOME
     assert headers["Accept"] == "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
@@ -683,6 +692,53 @@ def test_a_page_without_its_etag_or_with_a_second_beacon_is_rewritten():
                                   f"{wrong}). {REWRITE_HELP}")
 
 
+# What JavaScript Detections inserts (live page, 2026-12-04, ray shortened).
+DETECTIONS = ("<script>(function(){var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a648f6ea',"
+              "a=document.createElement('script');a.src=u;document.getElementsByTagName('head')[0].appendChild(a);})();</script>")
+
+
+def test_a_missing_etag_is_expected_where_javascript_detections_is_in_the_page():
+    # Bot Fight Mode brings JavaScript Detections, which strips the ETag by design.
+    result = resilience.check_html_rewrite(FakeHttp({HOME: home_page(etag=None, beacons=(BEACON, DETECTIONS))}), SITE, NOW)
+    assert result["state"] == "ok" and "item" not in result
+    assert result["etag"] is False and result["detections"] is True and result["beacons"] == 1
+    # A second beacon is still a rewrite, detections or not; the ETag is not named, since the script accounts for it.
+    doubled = resilience.check_html_rewrite(
+        FakeHttp({HOME: home_page(etag=None, beacons=(BEACON, INJECTED, DETECTIONS))}), SITE, NOW)
+    assert doubled["state"] == "rewritten"
+    assert doubled["item"] == (f"Cloudflare is rewriting the site's HTML again (home page for a browser-like request: "
+                               f"2 beacons). {REWRITE_HELP}")
+    # Without the script a missing ETag is still the rewrite the check exists for.
+    bare = resilience.check_html_rewrite(FakeHttp({HOME: home_page(etag=None)}), SITE, NOW)
+    assert bare["state"] == "rewritten" and bare["detections"] is False and "no ETag" in bare["item"]
+
+
+def test_a_page_carrying_javascript_detections_is_not_read_as_a_challenge():
+    # A short page puts the detections script inside the first 20,000
+    # characters the detector reads (a 16 KB profile did on 2026-12-04).
+    page = Resp(200, f"<!doctype html><html><head>{BEACON}</head><body>Data as of 2026-10-21{DETECTIONS}</body></html>",
+                headers={"Content-Type": "text/html; charset=UTF-8"})
+    assert resilience._challenge(page, page.text) is False
+    # A real managed challenge page (the markers it carried on 2026-12-04).
+    challenge = ("<!DOCTYPE html><html><head><title>Just a moment...</title></head><body><script>"
+                 "window._cf_chl_opt={cType:'managed'};var a=document.createElement('script');"
+                 "a.src='/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1?ray=a648';</script></body></html>")
+    assert resilience._challenge(Resp(403, challenge, headers={}), challenge) is True
+    # Each marker on its own tells it apart, with any status.
+    for marker in ("window._cf_chl_opt={cType:'managed'};", "<script src='/cdn-cgi/challenge-platform/h/g/orchestrate/x'>"):
+        body = f"<html><body>{marker}</body></html>"
+        assert resilience._challenge(Resp(503, body, headers={}), body) is True, marker
+
+
+def test_cloudflares_error_page_on_a_5xx_is_the_workers_fault_and_a_block_page_on_a_403_is_the_edge():
+    crash = ("<!DOCTYPE html><html><head><title>Worker threw exception | lmiawatch.ca | Cloudflare</title></head>"
+             "<body><div id='cf-error-details' class='cf-error-details-wrapper'><h1>Error 1101</h1></div></body></html>")
+    assert resilience._challenge(Resp(500, crash, headers={}), crash) is False
+    blocked = ("<html><head><title>Attention Required! | Cloudflare</title></head>"
+               "<body><div id='cf-error-details'><h1>Sorry, you have been blocked</h1></div></body></html>")
+    assert resilience._challenge(Resp(403, blocked, headers={}), blocked) is True
+
+
 def test_any_other_answer_is_unknown_and_raises_no_item():
     cases = [
         (home_page(status=500, etag=None, beacons=()), "HTTP 500"),
@@ -690,7 +746,7 @@ def test_any_other_answer_is_unknown_and_raises_no_item():
         (home_page(body="<html><title>Just a moment...</title><div id='cf-chl-widget'></div></html>"),
          "the edge answered with a challenge"),
         (ConnectionError("reset"), "request failed (ConnectionError)"),
-        (home_page(beacons=()), "200 with an ETag but no beacon in the page"),
+        (home_page(beacons=()), "200 but no beacon in the page"),
     ]
     for answer, detail in cases:
         result = resilience.check_html_rewrite(FakeHttp({HOME: answer}), SITE, NOW)

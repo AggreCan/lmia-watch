@@ -165,7 +165,9 @@ curl -s -o /dev/null -D - -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWeb
 ```
 
 The first answer should carry `x-page-cache: miss` and the second, a few
-seconds later, `x-page-cache: hit` with the same `etag`. A `cf-placement`
+seconds later, `x-page-cache: hit` (with the same `etag` while Bot Fight
+Mode is off; with it on, the edge strips the tag, `docs/search-engines.md`
+section 7). A `cf-placement`
 header says where the Worker ran: `remote-<location>` when Smart Placement
 moved it, `local-<location>` when it ran where the request arrived.
 Cloudflare notes that this header may be removed once Smart Placement leaves

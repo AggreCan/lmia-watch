@@ -137,7 +137,11 @@ PDF_HEADER_RE = re.compile(
     r"legal business.*name|operating as name|pilot designated|under|list of designated employers:?|"
     r"designated employers?(?: list)?|page \d+( of \d+)?|\d+\s*/\s*\d+)$", re.I)
 PDF_JUNK_RE = re.compile(r"@|www\.|https?://|\|\s|\b\d{3}[.\- ]\d{3}[.\- ]\d{4}\b")
-CHALLENGE_RE = re.compile(r"radware|captcha|are you a robot|challenge-platform|cf-chl|access denied", re.I)
+# Cloudflare's challenge page loads from /cdn-cgi/challenge-platform/h/ and
+# sets _cf_chl_opt; a bare "challenge-platform" would also match an ordinary
+# page on a site running JavaScript Detections (.../challenge-platform/scripts/jsd/).
+CHALLENGE_RE = re.compile(r"radware|captcha|are you a robot|challenge-platform/h/|_cf_chl_opt|cf-chl|access denied",
+                          re.I)
 DATE_TEXT_RE = re.compile(r"(January|February|March|April|May|June|July|August|September|October|November|December)"
                           r"\s+(\d{1,2}),?\s+(\d{4})", re.I)
 

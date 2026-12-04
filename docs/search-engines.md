@@ -843,8 +843,16 @@ Atom feeds (which pass the assets layer's own ETag through) are left as they
 are. A 304 is counted in Analytics Engine with status 304, so the day files'
 `status` column shows how often pages are revalidated.
 
-Check after the first deploy: `curl -sI https://lmiawatch.ca/methodology`
-shows `etag: W/"..."`, and the same request with
+While Bot Fight Mode is on (it has been since 2026-12-01,
+`docs/traffic-limits.md`), Cloudflare's JavaScript Detections inserts a
+script into every HTML page at the edge and strips the ETag from it, so no
+client learns a page's tag; a crawler still holding a tag from before gets a
+304 for an unchanged page. The Worker still sets the tag; turning Bot Fight
+Mode off brings it back, and the checks below hold again.
+
+Check after the first deploy (with Bot Fight Mode off; with it on there is
+no tag to see): `curl -sI https://lmiawatch.ca/methodology` shows
+`etag: W/"..."`, and the same request with
 `-H 'If-None-Match: W/"..."'` (the tag just shown) answers `304`. Cloudflare
 removes weak ETags when the zone runs Email Obfuscation, Automatic HTTPS
 Rewrites or Replace insecure JavaScript libraries, so if the tag is missing
@@ -865,7 +873,9 @@ installation", never the automatic setup. Every night the run fetches the
 home page as a browser would and expects its ETag and exactly one beacon
 (`check_html_rewrite` in `pipeline/lmia_pipeline/resilience.py`); a missing
 ETag or a second beacon is an attention item saying that Cloudflare is
-rewriting the HTML again (`docs/alerts.md`).
+rewriting the HTML again (`docs/alerts.md`). A missing ETag with Cloudflare's
+JavaScript Detections script in the page is expected while Bot Fight Mode is
+on and raises nothing.
 
 ## Sources (read 2026-10-18)
 

@@ -349,7 +349,18 @@ challenge every page request they cannot vouch for, so this is for a flood
 they let through (from browsers that pass the check, or on the open paths).
 Turn it on during a flood, off afterwards; while it is on, the nightly's
 checks of the live site may be challenged too, and the smoke test then reads
-`unverifiable`, which never rolls a deploy back. Bot Fight Mode is left off:
-on the Free plan no rule can exempt a path or the check key from it, so it
-would also stop scripted use of the downloads and the feeds, and the run's
-own checks.
+`unverifiable`, which never rolls a deploy back.
+
+Bot Fight Mode has been on since 2026-12-01, by the operator's choice. It
+challenges requests Cloudflare scores as automated, including some that
+carry a pass from the rules above: 2,285 on Dec 1, 4,860 on Dec 2 and 323
+on Dec 3, none of them verified crawlers. On the Free plan no rule can
+exempt a path or the check key from it; on 2026-12-04 scripts still got the
+downloads, the feeds, `robots.txt` and `llms.txt`, and the run's checks
+still read the site. It always brings JavaScript Detections, which inserts a
+script into every HTML page and strips the page's ETag, so no client learns
+a tag while it is on (the Worker sent no 304 in the week before it
+went on). The
+nightly HTML check allows for that script (`docs/alerts.md`, *HTML
+check*). If scripted use of the open paths starts failing, turn it off
+under Security, Settings, Bot traffic.
