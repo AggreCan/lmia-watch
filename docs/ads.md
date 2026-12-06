@@ -13,7 +13,10 @@ response is what it was before this code existed. Code: `site/src/ads.ts`,
   `google-adsense-account` meta tag AdSense uses to confirm the site. Error
   pages, the thank-you page, the two forms, the watchlist shell and noindex
   pages carry no ads, as AdSense's policy on pages without publisher content
-  asks.
+  asks. The privacy page loads nothing from Google either: the page at the
+  privacy policy URL must host no script that needs consent, ad tags
+  included, and not the consent message (AdSense Help, "Add privacy policy
+  URLs"). It keeps `ads.js`, which draws the reader's choice.
 - Those pages get a content security policy built on a nonce. Google supports
   its ad code only under such a policy (AdSense Help, "Content Security Policy
   for AdSense"), because the hosts the code loads from change without notice.

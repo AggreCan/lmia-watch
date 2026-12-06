@@ -246,6 +246,23 @@ describe("with ads on", () => {
     expect(fr).toContain('href="https://www.google.com/settings/ads?hl=fr"');
   });
 
+  it("loads nothing from Google on the privacy page, and keeps the reader's choice there", async () => {
+    // AdSense asks that the privacy policy page host no ad tags and not the consent message.
+    for (const cf of [ONTARIO, QUEBEC]) {
+      const res = await request("/privacy", adsOn({ ADSENSE_SLOT: "1234567890" }), { cf });
+      const html = await res.text();
+      expect(html).not.toContain("adsbygoogle");
+      expect(html).not.toContain("googlesyndication");
+      expect(html).not.toContain("google-adsense-account");
+      expect(html).not.toContain('id="ad-consent"');
+      const own = executable(html).find((t) => t.includes('src="/ads.js"'));
+      expect(own).toContain(`nonce="${nonceOf(res)}"`);
+      expect(html).toContain('<div id="ad-choices-control" class="ad-choices" hidden="">');
+      expect(html).toContain(cf === QUEBEC ? '<html lang="en" data-ad-consent="ask">' : '<html lang="en">');
+      expect(mainNav(html)).not.toContain('href="/support"');
+    }
+  });
+
   it("says on the Data and Support pages that the site shows ads and that advertisers have no say", async () => {
     const data = await (await request("/data", adsOn())).text();
     expect(data).toContain("It shows ads served by Google, and advertisers have no say in what it publishes.");

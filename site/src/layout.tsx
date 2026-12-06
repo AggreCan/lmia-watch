@@ -218,12 +218,19 @@ const AdUnit: FC<{ ads: AdsConfig; slot: string; lang: Lang }> = ({ ads, slot, l
 // content of its own (the forms, the watchlist's shell). Pages without
 // search metadata (errors, the thank-you page) and noindex pages never carry
 // ads, as AdSense's policies on pages without publisher content ask.
+// `ads="choices"` is for the privacy page: Google asks that the page at the
+// privacy policy URL host no script that needs consent, ad tags included,
+// and not the consent message (AdSense Help, "Add privacy policy URLs"),
+// and the ad script delivers both. That page keeps ads.js and the Quebec
+// marker, which draw the reader's choice, and loads nothing from Google.
 export const Layout: FC<
-  PropsWithChildren<{ lang: Lang; title: string; dataAsOf: string | null; active?: string; head?: unknown; seo?: Seo; ads?: boolean }>
+  PropsWithChildren<{ lang: Lang; title: string; dataAsOf: string | null; active?: string; head?: unknown; seo?: Seo; ads?: boolean | "choices" }>
 > = (props) => {
   const { lang, active } = props;
   const { ads } = useContext(RenderContext);
-  const shown = ads !== null && props.ads !== false && props.seo !== undefined && !props.seo.noindex ? ads : null;
+  const eligible = ads !== null && props.ads !== false && props.seo !== undefined && !props.seo.noindex ? ads : null;
+  const choicesOnly = eligible !== null && props.ads === "choices";
+  const shown = choicesOnly ? null : eligible;
   const nav = [
     ["/search", "nav.search"],
     ["/map", "nav.map"],
@@ -241,7 +248,7 @@ export const Layout: FC<
   const navShown = ads ? nav.filter(([href]) => href !== "/support") : nav;
   const title = props.seo?.title ?? pageTitle(props.title);
   return (
-    <html lang={lang} data-ad-consent={shown?.askFirst ? "ask" : undefined}>
+    <html lang={lang} data-ad-consent={eligible?.askFirst ? "ask" : undefined}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -250,7 +257,7 @@ export const Layout: FC<
         <Script src="/theme.js" />
         <Script src="/links.js" defer />
         <Script type="module" src={WEB_ANALYTICS_SRC} data-cf-beacon={JSON.stringify({ token: WEB_ANALYTICS_TOKEN })} />
-        {shown ? <AdHead ads={shown} /> : null}
+        {shown ? <AdHead ads={shown} /> : choicesOnly ? <Script src="/ads.js" /> : null}
         <link rel="preload" href="/fonts/public-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

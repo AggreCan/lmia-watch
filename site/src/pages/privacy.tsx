@@ -59,7 +59,7 @@ export async function privacyPage(c: Context<AppEnv>): Promise<Response> {
 
   return page(
     c,
-    <Layout lang={lang} title={t(lang, "privacy.title")} dataAsOf={stats?.data_as_of ?? null} seo={pageSeo("privacy", lang)}>
+    <Layout lang={lang} title={t(lang, "privacy.title")} dataAsOf={stats?.data_as_of ?? null} seo={pageSeo("privacy", lang)} ads="choices">
       <div class="doc-layout">
         <nav aria-label={t(lang, "toc.label")} class="toc">
           <span class="toc-title">{t(lang, "toc.title")}</span>
