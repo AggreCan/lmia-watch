@@ -6,7 +6,7 @@ number of pixels per unit so the edges stay sharp without resampling.
 
 Run:  python brand/make_brand.py
 Writes into brand/: x-profile-400.png, x-profile-1024.png, x-profile-light-400.png,
-x-header-1500x500.png. The wordmark uses Public Sans Bold from brand/fonts/ (OFL)
+x-header-1500x500.png, logo-600x120.png. The wordmark uses Public Sans Bold from brand/fonts/ (OFL)
 and falls back to Segoe UI Bold when that file is absent.
 """
 
@@ -71,11 +71,29 @@ def header() -> None:
     img.save(HERE / "x-header-1500x500.png", optimize=True)
 
 
+def wide_logo() -> None:
+    """The lockup in navy on white at 600 by 120, the size AdSense's consent message asks for."""
+    w, h = 600, 120
+    img = Image.new("RGB", (w, h), WHITE)
+    d = ImageDraw.Draw(img)
+    k, gap = 4, 22
+    f = font(70)
+    word = "LMIA Watch"
+    bbox = d.textbbox((0, 0), word, font=f, anchor="ls")
+    text_w, cap_h = bbox[2] - bbox[0], -bbox[1]
+    x0 = (w - (INK_W * k + gap + text_w)) // 2
+    cy = h // 2
+    draw_mark(d, x0, cy - INK_H * k // 2, k, NAVY, WHITE)
+    d.text((x0 + INK_W * k + gap, cy + cap_h // 2), word, font=f, fill=NAVY, anchor="ls")
+    img.save(HERE / "logo-600x120.png", optimize=True)
+
+
 def main() -> None:
     profile(400, 9, WHITE, NAVY, "x-profile-400.png")
     profile(1024, 24, WHITE, NAVY, "x-profile-1024.png")
     profile(400, 9, NAVY, WHITE, "x-profile-light-400.png")
     header()
+    wide_logo()
     print("wrote brand files to", HERE)
 
 

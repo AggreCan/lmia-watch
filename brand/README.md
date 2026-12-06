@@ -10,6 +10,7 @@ The site mark is a two-column register with one entry cell filled, drawn on a
 | `x-profile-400.png` | Profile photo for X: white mark on navy, 400 by 400. X crops it to a circle; the mark sits inside the circle. |
 | `x-profile-1024.png` | The same at 1024 by 1024 for services that want a larger upload. |
 | `x-profile-light-400.png` | Navy mark on white, if a light avatar is wanted. |
+| `logo-600x120.png` | The lockup in navy on white at 600 by 120 (5:1), the logo on Google's consent message for European readers (AdSense, Privacy & messaging). |
 | `x-header-1500x500.png` | Header image for X at its native 1500 by 500. The lockup sits in the centre, clear of the avatar overlap at the bottom left. |
 
 The PNGs are generated, not drawn: `python brand/make_brand.py` rewrites them.
