@@ -35,6 +35,7 @@ export const CHANGELOG: readonly ChangeRow[] = [
   { date: "2026-10-30", change: "data.change_audience", recomputed: "data.recomputed_audience" },
   { date: "2026-11-04", change: "data.change_privacy_links", recomputed: "data.recomputed_none" },
   { date: "2026-11-25", change: "data.change_browser_check", recomputed: "data.recomputed_access" },
+  { date: "2026-12-06", change: "data.change_ads", recomputed: "data.recomputed_none" },
   { date: "2026-12-06", change: "data.change_privacy_page", recomputed: "data.recomputed_none" },
 ];
 // Numbers in an entry are formatted for the page's language; the drafted entry names the latest period.

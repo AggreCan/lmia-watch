@@ -14,6 +14,10 @@ export default defineConfig({
           SCHEMA_SQL: readFileSync("../pipeline/schema.sql", "utf8"),
           SEED_SQL: readFileSync("./seed/dev_seed.sql", "utf8"),
           SEARCH_SCHEMA_SQL: readFileSync("../pipeline/search_schema.sql", "utf8"),
+          // wrangler.jsonc carries the live publisher id; the suite starts with
+          // ads off and test/ads.test.ts switches them on per request.
+          ADSENSE_CLIENT: "",
+          ADSENSE_SLOT: "",
         },
       },
     }),

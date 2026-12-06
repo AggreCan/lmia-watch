@@ -102,7 +102,7 @@
   // each page; empty leaves placement to Auto ads.
   "vars": {
     "ALERT_FROM": "alerts@lmiawatch.ca",
-    "ADSENSE_CLIENT": "",
+    "ADSENSE_CLIENT": "ca-pub-5609812854848837",
     "ADSENSE_SLOT": "",
     "DONATE_URL": "https://ko-fi.com/lmiawatch",
     "DONATE_LABEL": "Support on Ko-fi",

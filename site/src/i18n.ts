@@ -3545,7 +3545,6 @@ const STRINGS = {
     en: "The notes on privacy and on how the site counts visits moved from this page to a privacy page of their own, which also lists the cookies a visit can involve.",
     fr: "Les notes sur la confidentialité et sur le comptage des visites sont passées de cette page à une page de confidentialité distincte, qui énumère aussi les témoins qu'une visite peut mettre en jeu.",
   },
-  // For the CHANGELOG row added the day ads go live (docs/ads.md).
   "data.change_ads": {
     en: "The site now shows ads served by Google AdSense. The privacy page describes what the ads collect, how it is decided whether they are personalized, and the choice readers have. Advertisers have no say in what is published.",
     fr: "Le site affiche maintenant des publicités diffusées par Google AdSense. La page de confidentialité décrit ce que les publicités recueillent, comment se décide leur personnalisation et le choix offert aux lecteurs. Les annonceurs n'ont aucun droit de regard sur ce qui est publié.",
