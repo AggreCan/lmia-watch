@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { adsEnabled } from "../ads";
 import { HowToCite } from "../cite";
 import { loadStats } from "../data";
 import type { AppEnv } from "../env";
@@ -34,6 +35,7 @@ export const CHANGELOG: readonly ChangeRow[] = [
   { date: "2026-10-30", change: "data.change_audience", recomputed: "data.recomputed_audience" },
   { date: "2026-11-04", change: "data.change_privacy_links", recomputed: "data.recomputed_none" },
   { date: "2026-11-25", change: "data.change_browser_check", recomputed: "data.recomputed_access" },
+  { date: "2026-12-06", change: "data.change_privacy_page", recomputed: "data.recomputed_none" },
 ];
 // Numbers in an entry are formatted for the page's language; the drafted entry names the latest period.
 export function changelog(latestPeriod: string, lang: Lang): { date: string; change: Key; recomputed: Key; vars: Record<string, string> }[] {
@@ -455,10 +457,14 @@ export async function dataPage(c: Context<AppEnv>): Promise<Response> {
           </div>
 
           <h2 id="about">{t(lang, "data.toc_about")}</h2>
-          <p>{t(lang, "data.about_records")}</p>
+          <p>{t(lang, adsEnabled(c.env) ? "data.about_records_ads" : "data.about_records")}</p>
           <p>{t(lang, "data.about_enforcement")}</p>
-          <p>{tj(lang, "data.about_contact", { form: <a href="/corrections">{t(lang, "data.about_form")}</a> })}</p>
-          <p>{t(lang, "data.views_note")}</p>
+          <p>
+            {tj(lang, "data.about_contact", {
+              form: <a href="/corrections">{t(lang, "data.about_form")}</a>,
+              privacy: <a href="/privacy">{t(lang, "data.about_privacy")}</a>,
+            })}
+          </p>
         </div>
       </div>
     </Layout>,

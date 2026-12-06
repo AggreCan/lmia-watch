@@ -13,6 +13,8 @@ declare namespace Cloudflare {
     DONATE_URL: string;
     DONATE_LABEL: string;
     DONATE_LABEL_FR: string;
+    ADSENSE_CLIENT: string;
+    ADSENSE_SLOT: string;
   }
 }
 

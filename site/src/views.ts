@@ -54,7 +54,7 @@ export type Kind = "page" | "api" | "download" | "form" | "hook" | "file" | "fee
 const PAGES = new Set([
   "/", "/search", "/map", "/methodology", "/data", "/support", "/cite", "/corrections",
   "/feeds", "/watchlist", "/releases", "/rankings", "/trends", "/program", "/occupations", "/places",
-  "/international", "/notices",
+  "/international", "/notices", "/privacy",
 ]);
 const API_FIXED = new Set(["/api/stats", "/api/pending", "/api/clusters", "/api/search", "/api/search/facets"]);
 const DOWNLOAD_FILES = new Set(DOWNLOADS.map((d) => d.file));
@@ -88,7 +88,7 @@ export function routeTemplate(method: string, path: string): { route: string; ki
   if (FEED_PATH.test(path)) return { route: "/data/feeds/:file", kind: "feed" };
   if (path === "/data/feeds/index.json") return { route: path, kind: "file" };
   if (path === "/hooks/kofi") return { route: path, kind: "hook" };
-  if (path === "/robots.txt" || path === "/llms.txt") return { route: path, kind: "file" };
+  if (path === "/robots.txt" || path === "/llms.txt" || path === "/ads.txt") return { route: path, kind: "file" };
   if (/^\/sitemap(?:-[0-9]+)?\.xml$/.test(path)) return { route: "/sitemap.xml", kind: "file" };
   return { route: "other", kind: "other" };
 }

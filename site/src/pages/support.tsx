@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { FC } from "hono/jsx";
+import { adsEnabled } from "../ads";
 import { loadStats } from "../data";
 import type { AppEnv, Env } from "../env";
 import { t, tn, type Key, type Lang } from "../i18n";
@@ -107,6 +108,7 @@ export async function supportPage(c: Context<AppEnv>): Promise<Response> {
   // periods where they exist.
   const stats = await loadStats(c.env).catch(() => null);
   const donate = donateLink(c.env, lang);
+  const ads = adsEnabled(c.env);
   const split = feeSplit(toCents(EXAMPLE_GIFT_CAD));
   const sup = await loadSupport(c.env.DB, new Date());
   const tiers = tierCoverage(sup.monthlySupportCents);
@@ -133,7 +135,7 @@ export async function supportPage(c: Context<AppEnv>): Promise<Response> {
         </nav>
         <div class="doc">
           <h1>{t(lang, "support.title")}</h1>
-          <p class="lead">{t(lang, "support.lead")}</p>
+          <p class="lead">{t(lang, ads ? "support.lead_ads" : "support.lead")}</p>
 
           <h2 id="holds">{t(lang, "support.toc_holds")}</h2>
           <ul>
@@ -315,7 +317,7 @@ export async function supportPage(c: Context<AppEnv>): Promise<Response> {
           <p class="top-gap">{t(lang, "support.transparency_text")}</p>
 
           <h2 id="law">{t(lang, "support.toc_law")}</h2>
-          <p>{t(lang, "support.law_text")}</p>
+          <p>{t(lang, ads ? "support.law_text_ads" : "support.law_text")}</p>
         </div>
       </div>
     </Layout>,

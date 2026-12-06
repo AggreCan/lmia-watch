@@ -8,7 +8,7 @@ import type { Context } from "hono";
 import { loadJson, loadStats } from "../data";
 import type { AppEnv } from "../env";
 import { decimal, fmtInt, numberLocale, periodLabel, provinceName, t, tj, tn, type Key, type Lang } from "../i18n";
-import { Layout, noDataPage, page } from "../layout";
+import { Layout, Script, noDataPage, page } from "../layout";
 import { isListOf, isNum, isNumOrNull, isObj, isStr, isStrOrNull } from "../valid";
 import {
   type Bilingual, type JobBankRef, type NationalLatest, type Posted, type Quarter, type Recent, type SeriesRow,
@@ -382,7 +382,7 @@ export async function occupationsIndex(c: Context<AppEnv>): Promise<Response> {
       <SourcesNote lang={lang} />
         </div>
       </div>
-      <script src="/occupations.js"></script>
+      <Script src="/occupations.js" />
     </Layout>,
   );
 }

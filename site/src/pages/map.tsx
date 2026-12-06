@@ -3,7 +3,7 @@ import { html } from "hono/html";
 import { loadStats } from "../data";
 import type { AppEnv } from "../env";
 import { clientStrings, numberLocale, t, type Key, type Lang } from "../i18n";
-import { Badge, ClientData, Layout, noDataPage, page, periodLabel } from "../layout";
+import { Badge, ClientData, Layout, Script, noDataPage, page, periodLabel } from "../layout";
 import { pageSeo } from "../seo";
 
 // Every string map.js draws, handed over in the page's JSON block.
@@ -58,8 +58,8 @@ export async function mapPage(c: Context<AppEnv>): Promise<Response> {
         <a href="/search" id="area-list-link" class="small">{t(lang, "map.open_list")}</a>
       </section>
       <ClientData id="i18n" data={mapClientData(lang)} />
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-      <script src="/map.js"></script>
+      <Script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" />
+      <Script src="/map.js" />
     </Layout>,
   );
 }

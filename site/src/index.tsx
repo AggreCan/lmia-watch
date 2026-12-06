@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
-import { html } from "hono/html";
 import { secureHeaders } from "hono/secure-headers";
+import { adsTxt } from "./ads";
 import { api } from "./api";
 import { conditional } from "./conditional";
+import { contentSecurity } from "./csp";
 import { loadStats } from "./data";
 import { pageCache } from "./pagecache";
 import type { AppEnv, Env } from "./env";
@@ -12,7 +13,7 @@ import { previewHead, refuseAutomatedBrowser, throttle } from "./limits";
 import { measure } from "./views";
 import { runWatchdog } from "./watchdog";
 import { langFrom, t, tj } from "./i18n";
-import { Layout, WEB_ANALYTICS_REPORT, WEB_ANALYTICS_SRC, page } from "./layout";
+import { Layout, page } from "./layout";
 import { citePage } from "./pages/cite";
 import { DOWNLOADS, dataPage } from "./pages/data";
 import { employerPage } from "./pages/employer";
@@ -24,6 +25,7 @@ import { internationalPage } from "./pages/international";
 import { mapPage } from "./pages/map";
 import { methodologyPage } from "./pages/methodology";
 import { noticesPage } from "./pages/notices";
+import { privacyPage } from "./pages/privacy";
 import { rankingsPage } from "./pages/rankings";
 import { releasePage, releasesIndexPage } from "./pages/releases";
 import { occupationPage, occupationsIndex } from "./pages/occupations";
@@ -37,32 +39,17 @@ import { llmsTxt, robotsTxt, sitemapFile } from "./seo";
 
 const app = new Hono<AppEnv>();
 
-// The page loads nothing from third parties except the map library, the map
-// tiles and the Web Analytics beacon (layout.tsx), and the policy says
-// exactly that. The library is allowed by its folder on the CDN and the
-// beacon by its own file, not the whole host, so no other script hosted
-// there can run on the site. The beacon reports to cloudflareinsights.com.
-const LEAFLET = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
 app.use(
   "*",
   secureHeaders({
-    contentSecurityPolicy: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", LEAFLET, WEB_ANALYTICS_SRC],
-      styleSrc: ["'self'", "'unsafe-inline'", LEAFLET],
-      imgSrc: ["'self'", "data:", "https://*.tile.openstreetmap.org", "https://tile.openstreetmap.org", LEAFLET],
-      connectSrc: ["'self'", WEB_ANALYTICS_REPORT],
-      fontSrc: ["'self'"],
-      objectSrc: ["'none'"],
-      frameAncestors: ["'none'"],
-      formAction: ["'self'"],
-      baseUri: ["'self'"],
-    },
     referrerPolicy: "strict-origin-when-cross-origin",
     xFrameOptions: "DENY",
     crossOriginResourcePolicy: false,
   }),
 );
+// The content security policy: the page's own when it set one (pages rendered
+// while ads are on), the fixed allowlist otherwise (csp.ts).
+app.use("*", contentSecurity);
 
 app.use("*", async (c, next) => {
   const q = c.req.query("lang");
@@ -98,6 +85,7 @@ app.get("/methodology", methodologyPage);
 app.get("/data", dataPage);
 app.get("/support", supportPage);
 app.get("/cite", citePage);
+app.get("/privacy", privacyPage);
 // Feeds are static files under /data/feeds/; this page lists them. The
 // watchlist lives in the visitor's browser; this page is its shell.
 app.get("/feeds", feedsPage);
@@ -135,6 +123,8 @@ app.post("/corrections", correctionsSubmit);
 app.post("/hooks/kofi", kofiWebhook);
 app.get("/robots.txt", robotsTxt);
 app.get("/llms.txt", llmsTxt);
+// The one line AdSense asks for while ads are on; 404 otherwise (ads.ts).
+app.get("/ads.txt", adsTxt);
 app.get("/:file{sitemap(?:-[0-9]+)?\\.xml}", sitemapFile);
 
 // The Atom feeds (feeds.py) are static files, but wrangler.jsonc runs the
@@ -224,15 +214,13 @@ app.notFound(async (c) => {
 
 app.onError((err, c) => {
   console.error(err);
-  c.header("Cache-Control", "no-store");
   const lang = c.get("lang") ?? "en";
-  return c.html(
-    html`<!doctype html>${(
-      <Layout lang={lang} title={t(lang, "error.server")} dataAsOf={null}>
-        <h1>{t(lang, "error.server")}</h1>
-        <p>{t(lang, "error.server_text")}</p>
-      </Layout>
-    ) as any}`,
+  return page(
+    c,
+    <Layout lang={lang} title={t(lang, "error.server")} dataAsOf={null}>
+      <h1>{t(lang, "error.server")}</h1>
+      <p>{t(lang, "error.server_text")}</p>
+    </Layout>,
     500,
   );
 });

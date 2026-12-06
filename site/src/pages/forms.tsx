@@ -1,11 +1,10 @@
 import type { Context } from "hono";
-import { html } from "hono/html";
 import { isOwnAddress } from "../api";
 import { EMPLOYER_ID_RE, loadProfile, loadStats } from "../data";
 import { readForm } from "../body";
 import type { AppEnv } from "../env";
 import { t, tj, type Key } from "../i18n";
-import { Layout, page } from "../layout";
+import { Layout, Script, page } from "../layout";
 import { canonicalUrl, pageSeo, respondFormSeo } from "../seo";
 import { retiredIdRedirect } from "./employer";
 
@@ -39,7 +38,7 @@ export async function respondForm(
   if (!profile) return (await retiredIdRedirect(c, id, "/respond")) ?? c.notFound();
   return page(
     c,
-    <Layout lang={lang} title={t(lang, "employer.respond")} dataAsOf={await dataAsOf(c)} seo={respondFormSeo(profile, lang)}>
+    <Layout lang={lang} title={t(lang, "employer.respond")} dataAsOf={await dataAsOf(c)} seo={respondFormSeo(profile, lang)} ads={false}>
       <h1>{t(lang, "employer.respond")}</h1>
       <p class="muted">
         {tj(lang, "form.respond_intro", { employer: <a href={`/employers/${id}`}>{profile.employer.display_name}</a> })}
@@ -120,7 +119,7 @@ export async function correctionsForm(
   const employer = (c.req.query("employer") ?? values.employer ?? "").slice(0, 40);
   return page(
     c,
-    <Layout lang={lang} title={t(lang, "employer.correct")} dataAsOf={await dataAsOf(c)} seo={pageSeo("corrections", lang)}>
+    <Layout lang={lang} title={t(lang, "employer.correct")} dataAsOf={await dataAsOf(c)} seo={pageSeo("corrections", lang)} ads={false}>
       <h1>{t(lang, "employer.correct")}</h1>
       <p class="muted">{t(lang, "form.correct_intro")}</p>
       {errors.length ? <ul class="errors">{errors.map((e) => <li>{t(lang, e)}</li>)}</ul> : null}
@@ -135,7 +134,7 @@ export async function correctionsForm(
         <div class="hp"><label>{t(lang, "form.honeypot")}<input name="website" type="text" tabindex={-1} autocomplete="off" /></label></div>
         <button type="submit" class="btn btn-primary">{t(lang, "form.send_correction")}</button>
       </form>
-      <script src="/corrections.js" defer></script>
+      <Script src="/corrections.js" defer />
     </Layout>,
     status ?? (errors.length ? 400 : 200),
   );
@@ -171,16 +170,16 @@ export async function correctionsSubmit(c: Context<AppEnv>): Promise<Response> {
 
 async function thanks(c: Context<AppEnv>, message: Key, back: string): Promise<Response> {
   const lang = c.get("lang");
-  c.header("Cache-Control", "no-store");
-  return c.html(
-    html`<!doctype html>${(
-      <Layout lang={lang} title={t(lang, "form.thanks")} dataAsOf={await dataAsOf(c)}>
-        <h1>{t(lang, "form.thanks")}</h1>
-        <p>{t(lang, message)}</p>
-        <p>
-          <a href={back}>{t(lang, "common.back")}</a>
-        </p>
-      </Layout>
-    ) as any}`,
+  return page(
+    c,
+    <Layout lang={lang} title={t(lang, "form.thanks")} dataAsOf={await dataAsOf(c)}>
+      <h1>{t(lang, "form.thanks")}</h1>
+      <p>{t(lang, message)}</p>
+      <p>
+        <a href={back}>{t(lang, "common.back")}</a>
+      </p>
+    </Layout>,
+    200,
+    "no-store",
   );
 }

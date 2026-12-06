@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { loadStats } from "../data";
 import type { AppEnv } from "../env";
 import { clientStrings, numberLocale, t, tj, type Key, type Lang } from "../i18n";
-import { ClientData, Layout, page } from "../layout";
+import { ClientData, Layout, Script, page } from "../layout";
 import { SOCIAL_CARD, type Seo, pageTitle } from "../seo";
 
 // The watchlist lives in the visitor's browser (localStorage) and nowhere
@@ -48,7 +48,7 @@ export async function watchlistPage(c: Context<AppEnv>): Promise<Response> {
   ];
   return page(
     c,
-    <Layout lang={lang} title={t(lang, "watch.title")} dataAsOf={stats?.data_as_of ?? null} active="/watchlist" seo={watchlistSeo(lang)}>
+    <Layout lang={lang} title={t(lang, "watch.title")} dataAsOf={stats?.data_as_of ?? null} active="/watchlist" seo={watchlistSeo(lang)} ads={false}>
       <h1>{t(lang, "watch.title")}</h1>
       <p class="lead">{t(lang, "watch.lead")}</p>
       <p>{t(lang, "watch.privacy")}</p>
@@ -96,7 +96,7 @@ export async function watchlistPage(c: Context<AppEnv>): Promise<Response> {
         </div>
       </div>
       <ClientData id="i18n" data={watchlistClientData(lang)} />
-      <script src="/watchlist.js"></script>
+      <Script src="/watchlist.js" />
     </Layout>,
   );
 }

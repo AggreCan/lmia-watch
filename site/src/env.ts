@@ -17,6 +17,11 @@ export interface Env {
   DONATE_URL?: string;
   DONATE_LABEL?: string;
   DONATE_LABEL_FR?: string;
+  // Google AdSense (src/ads.ts): the publisher's client id, "ca-pub-" and 16
+  // digits; unset or malformed keeps the site free of ads. ADSENSE_SLOT is
+  // the id of an optional display unit drawn at the foot of each page.
+  ADSENSE_CLIENT?: string;
+  ADSENSE_SLOT?: string;
   // The donation page's webhook token (a Worker secret). Unset keeps the
   // webhook route closed; a notice is stored only when its token matches.
   KOFI_VERIFICATION_TOKEN?: string;

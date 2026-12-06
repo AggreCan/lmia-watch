@@ -1,6 +1,8 @@
 import type { Context } from "hono";
 import { html } from "hono/html";
-import type { FC, PropsWithChildren } from "hono/jsx";
+import { createContext, useContext, type FC, type PropsWithChildren } from "hono/jsx";
+import { ADSENSE_SCRIPT, type AdsConfig, adsConfig } from "./ads";
+import { WEB_ANALYTICS_REPORT, WEB_ANALYTICS_SRC, adsPolicy, newNonce } from "./csp";
 import type { AppEnv } from "./env";
 import { NOTICE_EE_URL, indicatorLabel, indicatorStateLabel, t, type Key, type Lang } from "./i18n";
 import {
@@ -17,10 +19,32 @@ export { fmtInt, fmtWage, periodLabel } from "./i18n";
 // The Web Analytics site must stay on "Enable with JS Snippet installation";
 // the nightly run checks that the edge leaves the home page's ETag and single
 // beacon alone (pipeline/lmia_pipeline/resilience.py). The content security
-// policy in index.tsx allows the script file and the host it reports to.
+// policy in csp.ts allows the script file and the host it reports to.
 export const WEB_ANALYTICS_TOKEN = "ec72fdd415ae482690ab959217ebafe3";
-export const WEB_ANALYTICS_SRC = "https://static.cloudflareinsights.com/beacon.min.js";
-export const WEB_ANALYTICS_REPORT = "https://cloudflareinsights.com";
+export { WEB_ANALYTICS_REPORT, WEB_ANALYTICS_SRC };
+
+// What page() hands down to the components it renders: the render's script
+// nonce and the ad settings, both null while ads are off (ads.ts, csp.ts).
+// Read through context rather than props, so no page passes them along.
+type Render = { nonce: string | null; ads: AdsConfig | null };
+const RenderContext = createContext<Render>({ nonce: null, ads: null });
+
+// Every executable script tag goes through here, so each carries the render's
+// nonce when the page has one. A tag written without it would not run under
+// the policy for pages with ads. While ads are off the tag is written as it
+// always was.
+type ScriptProps = {
+  src: string;
+  defer?: boolean;
+  async?: boolean;
+  type?: string;
+  crossorigin?: "anonymous";
+  "data-cf-beacon"?: string;
+};
+export const Script: FC<ScriptProps> = (props) => {
+  const { nonce } = useContext(RenderContext);
+  return <script {...props} nonce={nonce ?? undefined}></script>;
+};
 
 export const STATUS_LABEL: Record<string, Key> = {
   pending: "status.pending",
@@ -168,10 +192,38 @@ const MetaTags: FC<{ seo?: Seo; lang: Lang; title: string }> = ({ seo, lang, tit
   );
 };
 
+// Google's ad script and its tags (ads.ts). ads.js comes first and runs
+// before the ad script, which is async: a choice to keep ads non-personalized
+// must be in place before the first ad request. The meta tag lets AdSense
+// confirm the site belongs to the account.
+const AdHead: FC<{ ads: AdsConfig }> = ({ ads }) => (
+  <>
+    <meta name="google-adsense-account" content={ads.client} />
+    <Script src="/ads.js" />
+    <Script async src={`${ADSENSE_SCRIPT}?client=${ads.client}`} crossorigin="anonymous" />
+  </>
+);
+
+// The optional display unit at the foot of the content, labelled as an ad.
+// ads.js asks Google to fill it; a unit Google leaves unfilled is hidden by
+// the stylesheet.
+const AdUnit: FC<{ ads: AdsConfig; slot: string; lang: Lang }> = ({ ads, slot, lang }) => (
+  <aside class="ad-unit" aria-label={t(lang, "ads.label")}>
+    <p class="ad-label">{t(lang, "ads.label")}</p>
+    <ins class="adsbygoogle" data-ad-client={ads.client} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+  </aside>
+);
+
+// `ads={false}` keeps ads off a page that carries search metadata but little
+// content of its own (the forms, the watchlist's shell). Pages without
+// search metadata (errors, the thank-you page) and noindex pages never carry
+// ads, as AdSense's policies on pages without publisher content ask.
 export const Layout: FC<
-  PropsWithChildren<{ lang: Lang; title: string; dataAsOf: string | null; active?: string; head?: unknown; seo?: Seo }>
+  PropsWithChildren<{ lang: Lang; title: string; dataAsOf: string | null; active?: string; head?: unknown; seo?: Seo; ads?: boolean }>
 > = (props) => {
   const { lang, active } = props;
+  const { ads } = useContext(RenderContext);
+  const shown = ads !== null && props.ads !== false && props.seo !== undefined && !props.seo.noindex ? ads : null;
   const nav = [
     ["/search", "nav.search"],
     ["/map", "nav.map"],
@@ -185,17 +237,20 @@ export const Layout: FC<
     ["/data", "nav.data"],
     ["/support", "nav.support"],
   ] as const;
+  // While ads run, the Donate link leaves the nav; the footer keeps the Support page.
+  const navShown = ads ? nav.filter(([href]) => href !== "/support") : nav;
   const title = props.seo?.title ?? pageTitle(props.title);
   return (
-    <html lang={lang}>
+    <html lang={lang} data-ad-consent={shown?.askFirst ? "ask" : undefined}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
-        <link rel="stylesheet" href="/styles.css?v=23" />
-        <script src="/theme.js"></script>
-        <script src="/links.js" defer></script>
-        <script type="module" src={WEB_ANALYTICS_SRC} data-cf-beacon={JSON.stringify({ token: WEB_ANALYTICS_TOKEN })}></script>
+        <link rel="stylesheet" href="/styles.css?v=24" />
+        <Script src="/theme.js" />
+        <Script src="/links.js" defer />
+        <Script type="module" src={WEB_ANALYTICS_SRC} data-cf-beacon={JSON.stringify({ token: WEB_ANALYTICS_TOKEN })} />
+        {shown ? <AdHead ads={shown} /> : null}
         <link rel="preload" href="/fonts/public-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -229,7 +284,7 @@ export const Layout: FC<
           <nav aria-label={t(lang, "nav.main_label")} class="main-nav">
             <div class="container">
               <ul>
-                {nav.map(([href, key]) => (
+                {navShown.map(([href, key]) => (
                   <li>
                     <a href={href} class={active === href ? "active" : undefined} aria-current={active === href ? "page" : undefined}>
                       {t(lang, key)}
@@ -250,7 +305,25 @@ export const Layout: FC<
             </a>
           </p>
         </div>
-        <main class="container">{props.children}</main>
+        {/* Shown by ads.js until a visitor in Quebec makes a choice (ads.ts). */}
+        {shown?.askFirst ? (
+          <div class="ad-consent" id="ad-consent" hidden>
+            <p class="container">
+              {t(lang, "ads.consent_text")}{" "}
+              <button type="button" class="btn btn-primary" data-ad-choice="yes">
+                {t(lang, "ads.allow")}
+              </button>{" "}
+              <button type="button" class="btn" data-ad-choice="no">
+                {t(lang, "ads.keep_off")}
+              </button>{" "}
+              <a href="/privacy#ads">{t(lang, "ads.consent_more")}</a>
+            </p>
+          </div>
+        ) : null}
+        <main class="container">
+          {props.children}
+          {shown?.slot ? <AdUnit ads={shown} slot={shown.slot} lang={lang} /> : null}
+        </main>
         <footer class="site-footer">
           <div class="container footer-row">
             <span>{t(lang, "footer.sources")}</span>
@@ -261,6 +334,7 @@ export const Layout: FC<
             <a href="/cite">{t(lang, "footer.cite")}</a>
             <a href="/notices">{t(lang, "footer.notices")}</a>
             <a href="/support">{t(lang, "footer.support")}</a>
+            <a href="/privacy">{t(lang, "footer.privacy")}</a>
             <span class="footer-copyright">
               {/* The maple leaf of the flag, the same path the marketing site uses. */}
               <svg class="leaf" viewBox="2900 380 3800 3960" width="13" height="14" aria-hidden="true">
@@ -281,9 +355,19 @@ export const Layout: FC<
   );
 };
 
-export function page(c: Context<AppEnv>, body: unknown, status = 200): Response | Promise<Response> {
-  c.header("Cache-Control", status === 200 ? "public, max-age=300" : "no-store");
-  return c.html(html`<!doctype html>${body as any}`, status as any);
+// Renders a page. While ads are on (ads.ts) the render gets a nonce of its own,
+// handed to every script tag through the render context and named in the
+// page's own content security policy (csp.ts). The policy is set here, before
+// the page cache stores the response, so a cached copy keeps the header that
+// matches its body. `cache` replaces the default Cache-Control.
+export function page(c: Context<AppEnv>, body: unknown, status = 200, cache?: string): Response | Promise<Response> {
+  c.header("Cache-Control", cache ?? (status === 200 ? "public, max-age=300" : "no-store"));
+  const ads = adsConfig(c);
+  if (!ads) return c.html(html`<!doctype html>${body as any}`, status as any);
+  const nonce = newNonce();
+  c.header("Content-Security-Policy", adsPolicy(nonce));
+  const tree = <RenderContext.Provider value={{ nonce, ads }}>{body as any}</RenderContext.Provider>;
+  return c.html(html`<!doctype html>${tree as any}`, status as any);
 }
 
 // Shown while the data files have not been published yet (before the first

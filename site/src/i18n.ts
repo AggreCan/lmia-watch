@@ -68,6 +68,17 @@ const STRINGS = {
   "footer.cite": { en: "Cite", fr: "Citer" },
   "footer.notices": { en: "Government Notices", fr: "Avis du gouvernement" },
   "footer.support": { en: "Support the Site", fr: "Soutenir le site" },
+  "footer.privacy": { en: "Privacy", fr: "Confidentialité" },
+  // The ads (src/ads.ts): the label over the optional unit and the notice
+  // shown once to visitors in Quebec.
+  "ads.label": { en: "Advertisement", fr: "Publicité" },
+  "ads.consent_text": {
+    en: "This site shows ads from Google. In Quebec they are not personalized unless you allow it.",
+    fr: "Ce site affiche des publicités de Google. Au Québec, elles ne sont pas personnalisées à moins que vous ne l'autorisiez.",
+  },
+  "ads.allow": { en: "Allow personalized ads", fr: "Autoriser les publicités personnalisées" },
+  "ads.keep_off": { en: "Keep ads non-personalized", fr: "Garder des publicités non personnalisées" },
+  "ads.consent_more": { en: "How ads work here", fr: "Fonctionnement des publicités" },
   "footer.x": { en: "LMIA Watch on X", fr: "LMIA Watch sur X" },
   "footer.bluesky": { en: "LMIA Watch on Bluesky", fr: "LMIA Watch sur Bluesky" },
   "footer.copyright": { en: "© 2026 LMIA Watch", fr: "© 2026 LMIA Watch" },
@@ -1236,15 +1247,164 @@ const STRINGS = {
     en: "This site collects public records on Labour Market Impact Assessments. They show which employers are applying to hire temporary foreign workers, where and when, and which applications were approved or refused. The project is independent of any government, employer or union and accepts no advertising.",
     fr: "Ce site rassemble des dossiers publics sur les études d'impact sur le marché du travail. Ils montrent quels employeurs demandent à embaucher des travailleurs étrangers temporaires, où et quand, et quelles demandes ont été approuvées ou refusées. Le projet est indépendant de tout gouvernement, employeur ou syndicat et n'accepte aucune publicité.",
   },
+  "data.about_records_ads": {
+    en: "This site collects public records on Labour Market Impact Assessments. They show which employers are applying to hire temporary foreign workers, where and when, and which applications were approved or refused. The project is independent of any government, employer or union. It shows ads served by Google, and advertisers have no say in what it publishes.",
+    fr: "Ce site rassemble des dossiers publics sur les études d'impact sur le marché du travail. Ils montrent quels employeurs demandent à embaucher des travailleurs étrangers temporaires, où et quand, et quelles demandes ont été approuvées ou refusées. Le projet est indépendant de tout gouvernement, employeur ou syndicat. Il affiche des publicités diffusées par Google, et les annonceurs n'ont aucun droit de regard sur ce qu'il publie.",
+  },
   "data.about_enforcement": {
     en: "Records are government data reproduced as published. Enforcement belongs to Service Canada and IRCC, and every profile links to their reporting channels.",
     fr: "Les dossiers sont des données gouvernementales reproduites telles que publiées. L'application de la loi relève de Service Canada et d'IRCC, et chaque profil renvoie à leurs moyens de signalement.",
   },
   "data.about_contact": {
-    en: "The {form} is the only way to reach the operator. The site has no visitor accounts and sets no tracking cookies. Before the pages are shown, Cloudflare, the network that carries the site, checks that a visitor's browser is a real browser, usually without the visitor doing anything; when the check passes, it sets a cookie named cf_clearance that records the pass, so the check is not repeated on every page. The site reads nothing from that cookie and sets none of its own for counting. Correction and response submissions are kept only as long as needed to act on them.",
-    fr: "Le {form} est le seul moyen de joindre l'exploitant. Le site n'a pas de comptes de visiteurs et ne dépose aucun témoin de suivi. Avant d'afficher les pages, Cloudflare, le réseau qui achemine le site, vérifie que le navigateur du visiteur est un vrai navigateur, le plus souvent sans que le visiteur ait quoi que ce soit à faire; si la vérification réussit, il dépose un témoin nommé cf_clearance qui en garde la trace, pour que la vérification ne soit pas répétée à chaque page. Le site ne lit rien de ce témoin et n'en dépose aucun de son côté pour compter les visites. Les demandes de correction et les réponses ne sont conservées que le temps nécessaire pour y donner suite.",
+    en: "The {form} is the only way to reach the operator. What the site keeps about visitors, the cookies a visit can involve and the choices readers have are described on the {privacy}.",
+    fr: "Le {form} est le seul moyen de joindre l'exploitant. Ce que le site conserve sur les visiteurs, les témoins qu'une visite peut mettre en jeu et les choix offerts aux lecteurs sont décrits dans la {privacy}.",
   },
+  "data.about_privacy": { en: "privacy page", fr: "page de confidentialité" },
   "data.about_form": { en: "corrections form", fr: "formulaire de correction" },
+
+  // -- privacy (src/pages/privacy.tsx) ------------------------------------------------
+  "privacy.title": { en: "Privacy", fr: "Confidentialité" },
+  "privacy.lead": {
+    en: "What LMIA Watch keeps when you use the site, what Cloudflare collects while carrying it, and which cookies are set. Last revised {date}.",
+    fr: "Ce que LMIA Watch conserve lorsque vous utilisez le site, ce que Cloudflare recueille en l'acheminant et quels témoins sont déposés. Dernière révision : {date}.",
+  },
+  "privacy.lead_ads": {
+    en: "What LMIA Watch keeps when you use the site, what Cloudflare and Google collect while you read it, which cookies are set, and the choices you have about ads. Last revised {date}.",
+    fr: "Ce que LMIA Watch conserve lorsque vous utilisez le site, ce que Cloudflare et Google recueillent pendant que vous le lisez, quels témoins sont déposés et les choix que vous avez au sujet des publicités. Dernière révision : {date}.",
+  },
+  "privacy.h_keeps": { en: "What the Site Keeps", fr: "Ce que le site conserve" },
+  "privacy.h_counts": { en: "Counting Visits", fr: "Le comptage des visites" },
+  "privacy.h_cookies": { en: "Cookies and Browser Storage", fr: "Témoins et stockage du navigateur" },
+  "privacy.h_network": { en: "The Network That Carries the Site", fr: "Le réseau qui achemine le site" },
+  "privacy.h_ads": { en: "Advertising", fr: "Publicité" },
+  "privacy.h_choices": { en: "Your Ad Choices", fr: "Vos choix publicitaires" },
+  "privacy.h_contact": { en: "Questions and Changes", fr: "Questions et modifications" },
+  "privacy.keeps_none": {
+    en: "Reading the site needs no account and no personal information.",
+    fr: "La consultation du site ne demande aucun compte ni aucun renseignement personnel.",
+  },
+  "privacy.keeps_forms": {
+    en: "Two forms send information to the site, and what you type is stored in its database. The employer response form asks for a name, a work email address and a statement. The corrections form asks which record is wrong and what is wrong, and for an email address only if you want a reply. A published response shows the statement, its date and the name given. Email addresses are never published. Submissions are kept only as long as needed to act on them, and a published response for as long as it stays on the profile.",
+    fr: "Deux formulaires transmettent des renseignements au site, et ce que vous y inscrivez est conservé dans sa base de données. Le formulaire de réponse des employeurs demande un nom, une adresse de courriel professionnelle et une déclaration. Le formulaire de correction demande quel dossier est erroné et ce qui ne va pas, et une adresse de courriel seulement si vous souhaitez une réponse. Une réponse publiée affiche la déclaration, sa date et le nom donné. Les adresses de courriel ne sont jamais publiées. Les envois ne sont conservés que le temps nécessaire pour y donner suite, et une réponse publiée aussi longtemps qu'elle reste sur le profil.",
+  },
+  "privacy.keeps_records": {
+    en: "The records come from government publications. Job Bank postings by private households, such as a family hiring a caregiver, are dropped before anything is stored, and so are rows of ESDC's lists that name a private person hiring home care.",
+    fr: "Les dossiers proviennent de publications gouvernementales. Les offres du Guichet-Emplois publiées par des ménages, comme une famille qui embauche une aide familiale, sont écartées avant tout enregistrement, tout comme les lignes des listes d'EDSC qui nomment un particulier embauchant pour des soins à domicile.",
+  },
+  "privacy.keeps_donations": {
+    en: "Donations go through Ko-fi, an outside payment page with its own privacy policy. Ko-fi sends the site a notice of each payment; the site keeps the amount, the time, the kind of payment and Ko-fi's transaction number, and drops the donor's name, email address and message. Card details never reach the site.",
+    fr: "Les dons passent par Ko-fi, une page de paiement externe qui a sa propre politique de confidentialité. Ko-fi envoie au site un avis pour chaque paiement; le site en garde le montant, l'heure, le type de paiement et le numéro de transaction de Ko-fi, et écarte le nom, l'adresse de courriel et le message du donateur. Les données de carte ne parviennent jamais au site.",
+  },
+  "privacy.counts_server": {
+    en: "The site counts the pages it serves, on its own server. For each response it keeps the kind of page, the language, the country reported by Cloudflare's network, the name of the referring website, the response status, whether the request came from a crawler or from a person's browser, and the type of device the browser reports (computer, phone or tablet). When a feed reader says how many people it fetches a feed for, that number is kept as well.",
+    fr: "Le site compte les pages qu'il sert, sur son propre serveur. Pour chaque réponse, il conserve le type de page, la langue, le pays indiqué par le réseau de Cloudflare, le nom du site d'où vient le visiteur, le statut de la réponse, si la requête vient d'un robot d'indexation ou du navigateur d'une personne, et le type d'appareil (ordinateur, téléphone ou tablette) qu'indique le navigateur. Lorsqu'un lecteur de fils indique pour combien de personnes il télécharge un fil, ce nombre est aussi conservé.",
+  },
+  "privacy.counts_code": {
+    en: "To count how many people visit each day without keeping their addresses, a request from a browser gets a visitor code. The IP address and the browser's identification are hashed (SHA-256) with a key that changes every day (UTC) and is derived from a secret only the site's server holds, and the result is cut to 16 characters. The address and the identification are then dropped. The same browser gets a different code the next day, and without the secret no one can work out a code from an address. The raw counts, codes included, are deleted after three months; the daily record keeps only how many codes there were. The site keeps no IP address and sets no cookie for any of this.",
+    fr: "Pour compter combien de personnes viennent chaque jour sans conserver leur adresse, une requête venant d'un navigateur reçoit un code de visiteur. L'adresse IP et l'identification du navigateur sont hachées (SHA-256) avec une clé qui change chaque jour (UTC) et qui est dérivée d'un secret que seul le serveur du site détient, puis le résultat est réduit à 16 caractères. L'adresse et l'identification sont ensuite écartées. Le même navigateur reçoit un code différent le lendemain, et sans le secret personne ne peut retrouver un code à partir d'une adresse. Les comptes bruts, codes compris, sont supprimés après trois mois; le relevé quotidien ne garde que le nombre de codes. Le site ne conserve aucune adresse IP et ne dépose aucun témoin pour ces comptes.",
+  },
+  "privacy.counts_beacon": {
+    en: "The pages also load Cloudflare Web Analytics, which records each page view (the page, the referring website, the country, the browser, the operating system and the type of device) and how long the page took to load. Cloudflare states that this script sets no cookie, stores nothing in the browser and does not fingerprint visitors by their IP address, their browser's identification or any other data.",
+    fr: "Les pages chargent aussi Cloudflare Web Analytics, qui enregistre chaque page vue (la page, le site d'où vient le visiteur, le pays, le navigateur, le système d'exploitation et le type d'appareil) et le temps de chargement de la page. Selon Cloudflare, ce script ne dépose aucun témoin, ne conserve rien dans le navigateur et n'établit aucune empreinte numérique des visiteurs à partir de leur adresse IP, de l'identification de leur navigateur ou de toute autre donnée.",
+  },
+  "privacy.cookies_intro": { en: "These are the cookies a visit can involve.", fr: "Voici les témoins qu'une visite peut mettre en jeu." },
+  "privacy.col_cookie": { en: "Cookie", fr: "Témoin" },
+  "privacy.col_by": { en: "Set by", fr: "Déposé par" },
+  "privacy.col_purpose": { en: "Purpose", fr: "Utilité" },
+  "privacy.cookie_lang": {
+    en: "Remembers English or French after you switch languages. Kept for one year.",
+    fr: "Retient le français ou l'anglais après un changement de langue. Conservé un an.",
+  },
+  "privacy.cookie_check": {
+    en: "Records that your browser passed Cloudflare's automatic check, so the check is not repeated on every page. The site reads nothing from it.",
+    fr: "Indique que votre navigateur a réussi la vérification automatique de Cloudflare, pour qu'elle ne soit pas répétée à chaque page. Le site n'en lit rien.",
+  },
+  "privacy.cookie_ads_name": { en: "Advertising cookies", fr: "Témoins publicitaires" },
+  "privacy.cookie_ads_by": { en: "Google and its partners", fr: "Google et ses partenaires" },
+  "privacy.cookie_ads": {
+    en: "Show ads, limit how often the same ad appears, measure ads, detect fraud and, where allowed, personalize ads. Google describes them in {link}.",
+    fr: "Afficher des publicités, limiter la répétition d'une même publicité, mesurer les publicités, détecter la fraude et, là où c'est permis, personnaliser les publicités. Google les décrit dans {link}.",
+  },
+  "privacy.link_google_cookies": { en: "its page on cookies", fr: "sa page sur les témoins" },
+  "privacy.storage": {
+    en: "Some choices stay in your browser's own storage and are never sent to the site: the light or dark theme, your watchlist and, for one browser session, the time of the last reload after Cloudflare's check, which keeps a page from reloading more than once a minute.",
+    fr: "Certains choix restent dans le stockage de votre navigateur et ne sont jamais transmis au site : le thème clair ou sombre, votre liste de suivi et, pour une session de navigation, l'heure du dernier rechargement après la vérification de Cloudflare, qui empêche une page de se recharger plus d'une fois par minute.",
+  },
+  "privacy.storage_ads": {
+    en: "Some choices stay in your browser's own storage and are never sent to the site: the light or dark theme, your watchlist, your choice about personalized ads and, for one browser session, the time of the last reload after Cloudflare's check, which keeps a page from reloading more than once a minute.",
+    fr: "Certains choix restent dans le stockage de votre navigateur et ne sont jamais transmis au site : le thème clair ou sombre, votre liste de suivi, votre choix au sujet des publicités personnalisées et, pour une session de navigation, l'heure du dernier rechargement après la vérification de Cloudflare, qui empêche une page de se recharger plus d'une fois par minute.",
+  },
+  "privacy.network": {
+    en: "Cloudflare carries every request to the site and runs its server. Before showing pages, it checks that a visitor's browser is a real browser, usually without the visitor doing anything, and sets the cf_clearance cookie when the check passes. What Cloudflare processes as the network is covered by {policy}.",
+    fr: "Cloudflare achemine chaque requête vers le site et en exploite le serveur. Avant d'afficher les pages, il vérifie que le navigateur du visiteur est un vrai navigateur, le plus souvent sans que le visiteur ait quoi que ce soit à faire, et dépose le témoin cf_clearance si la vérification réussit. Ce que Cloudflare traite en tant que réseau relève de {policy}.",
+  },
+  "privacy.link_cloudflare": { en: "Cloudflare's privacy policy", fr: "la politique de confidentialité de Cloudflare" },
+  "privacy.ads_what": {
+    en: "The site shows ads served by Google AdSense, which pay part of what the site costs to run. Advertisers have no say in what the site publishes and cannot pay to change, hide or remove a record.",
+    fr: "Le site affiche des publicités diffusées par Google AdSense, qui paient une partie de ce que coûte le site. Les annonceurs n'ont aucun droit de regard sur ce que le site publie et ne peuvent pas payer pour modifier, cacher ou retirer un dossier.",
+  },
+  "privacy.ads_cookies": {
+    en: "Third-party vendors, including Google, use cookies to serve ads based on your prior visits to this site or other websites. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to this site and other sites on the internet.",
+    fr: "Des fournisseurs tiers, dont Google, utilisent des témoins pour diffuser des publicités en fonction de vos visites antérieures sur ce site ou sur d'autres sites Web. L'utilisation des témoins publicitaires permet à Google et à ses partenaires de vous présenter des publicités en fonction de vos visites sur ce site et sur d'autres sites Internet.",
+  },
+  "privacy.ads_address": {
+    en: "Google's ad script runs in your browser. Like any ad request, it sends Google the address of the page you are reading, along with what every web request carries, such as your IP address and browser details. Google can therefore see which pages of the site you open, an employer's profile included. The site's own server sends Google nothing, and nothing the site keeps is shared with Google or with advertisers.",
+    fr: "Le script publicitaire de Google s'exécute dans votre navigateur. Comme toute demande de publicité, il transmet à Google l'adresse de la page que vous lisez, avec ce que porte toute requête Web, comme votre adresse IP et les détails de votre navigateur. Google peut donc voir quelles pages du site vous ouvrez, y compris le profil d'un employeur. Le serveur du site ne transmet rien à Google, et rien de ce que le site conserve n'est communiqué à Google ni aux annonceurs.",
+  },
+  "privacy.ads_rules": {
+    en: "Whether ads are personalized depends on where you are and what you choose.",
+    fr: "La personnalisation des publicités dépend de l'endroit où vous êtes et de vos choix.",
+  },
+  "privacy.ads_rule_quebec": {
+    en: "In Quebec, ads are not personalized unless you allow it, and a notice asks on your first visit. Quebec is recognized from the location Cloudflare's network gives your connection, which can be wrong; the choice below works anywhere.",
+    fr: "Au Québec, les publicités ne sont pas personnalisées à moins que vous ne l'autorisiez, et un avis vous le demande lors de votre première visite. Le Québec est reconnu d'après l'emplacement que le réseau de Cloudflare attribue à votre connexion, qui peut être inexact; le choix ci-dessous fonctionne partout.",
+  },
+  "privacy.ads_rule_europe": {
+    en: "In the European Economic Area, the United Kingdom and Switzerland, Google asks for your consent through its own message before it personalizes ads.",
+    fr: "Dans l'Espace économique européen, au Royaume-Uni et en Suisse, Google vous demande votre consentement par son propre message avant de personnaliser les publicités.",
+  },
+  "privacy.ads_rule_else": {
+    en: "Everywhere else, ads may be personalized unless you turn personalization off below or your browser sends a Global Privacy Control signal.",
+    fr: "Partout ailleurs, les publicités peuvent être personnalisées, à moins que vous ne désactiviez la personnalisation ci-dessous ou que votre navigateur n'envoie le signal Global Privacy Control.",
+  },
+  "privacy.ads_npa": {
+    en: "Ads that are not personalized still use cookies to limit how often an ad is shown, to measure ads and to detect fraud.",
+    fr: "Les publicités non personnalisées utilisent tout de même des témoins pour limiter la répétition d'une publicité, mesurer les publicités et détecter la fraude.",
+  },
+  "privacy.ads_optout": {
+    en: "You can also turn off personalized ads from Google in {google}, and from many other advertising companies through {daac} or {daa}. Google explains how it uses information from sites that show its ads in {partner}.",
+    fr: "Vous pouvez aussi désactiver les publicités personnalisées de Google dans {google}, et celles de nombreuses autres entreprises de publicité par {daac} ou {daa}. Google explique comment il utilise les renseignements des sites qui affichent ses publicités dans {partner}.",
+  },
+  "privacy.link_google_ads": { en: "Google's ad settings", fr: "les paramètres des annonces de Google" },
+  "privacy.link_daac": { en: "the Digital Advertising Alliance of Canada", fr: "l'Alliance de la publicité numérique du Canada" },
+  "privacy.link_daa": { en: "the Digital Advertising Alliance in the United States", fr: "la Digital Advertising Alliance aux États-Unis" },
+  "privacy.link_partner": {
+    en: "How Google uses information from sites or apps that use its services",
+    fr: "Comment Google utilise les informations des sites ou applications qui utilisent ses services",
+  },
+  "privacy.choices_on": { en: "Personalized ads are on in this browser.", fr: "Les publicités personnalisées sont activées dans ce navigateur." },
+  "privacy.choices_off": { en: "Personalized ads are off in this browser.", fr: "Les publicités personnalisées sont désactivées dans ce navigateur." },
+  "privacy.choices_turn_off": { en: "Turn personalized ads off", fr: "Désactiver les publicités personnalisées" },
+  "privacy.choices_gpc": {
+    en: "Your browser sends Global Privacy Control, so personalized ads stay off unless you allow them here.",
+    fr: "Votre navigateur envoie le signal Global Privacy Control : les publicités personnalisées restent donc désactivées à moins que vous ne les autorisiez ici.",
+  },
+  "privacy.choices_note": {
+    en: "The choice is kept in this browser's storage and applies from the next page you open. It does not follow you to another browser or device.",
+    fr: "Le choix est conservé dans le stockage de ce navigateur et s'applique à partir de la prochaine page que vous ouvrez. Il ne vous suit pas dans un autre navigateur ou appareil.",
+  },
+  "privacy.choices_noscript": {
+    en: "The choice needs JavaScript. With JavaScript off, the site shows no ads at all.",
+    fr: "Ce choix demande JavaScript. Sans JavaScript, le site n'affiche aucune publicité.",
+  },
+  "privacy.contact": {
+    en: "The {form} is the only way to reach the operator, including to ask what the site holds from a form you sent or to have it removed.",
+    fr: "Le {form} est le seul moyen de joindre l'exploitant, y compris pour demander ce que le site conserve d'un formulaire que vous avez envoyé ou pour le faire retirer.",
+  },
+  "privacy.changes": {
+    en: "When this page changes, the revision date at the top changes with it.",
+    fr: "Lorsque cette page change, la date de révision en haut de la page change aussi.",
+  },
 
   // -- support ----------------------------------------------------------------------
   "support.title": { en: "Support the Site", fr: "Soutenir le site" },
@@ -1259,6 +1419,10 @@ const STRINGS = {
   "support.lead": {
     en: "The site is free to use, carries no advertising and sells nothing. Support is voluntary and brings no perks, early access or say in what is published. The site is not a registered charity and cannot issue tax receipts.",
     fr: "Le site est gratuit, ne contient aucune publicité et ne vend rien. Le soutien est volontaire et ne donne droit à aucun avantage, accès anticipé ou droit de regard sur ce qui est publié. Le site n'est pas un organisme de bienfaisance enregistré et ne peut pas délivrer de reçus fiscaux.",
+  },
+  "support.lead_ads": {
+    en: "The site is free to use and sells nothing. It shows ads from Google, which pay part of its costs. Support is voluntary and brings no perks, early access or say in what is published. The site is not a registered charity and cannot issue tax receipts.",
+    fr: "Le site est gratuit et ne vend rien. Il affiche des publicités de Google, qui paient une partie de ses coûts. Le soutien est volontaire et ne donne droit à aucun avantage, accès anticipé ou droit de regard sur ce qui est publié. Le site n'est pas un organisme de bienfaisance enregistré et ne peut pas délivrer de reçus fiscaux.",
   },
   "support.holds_lists": { en: "Every ESDC quarterly list since {year} is loaded{through}.", fr: "Toutes les listes trimestrielles d'EDSC depuis {year} sont chargées{through}." },
   "support.holds_through": { en: ", through {period}", fr: ", jusqu'au {period}" },
@@ -1392,6 +1556,10 @@ const STRINGS = {
     en: "The LMIA employer lists come from the Government of Canada's open data under the Open Government Licence, Canada, which permits reuse. Job Bank content is Government of Canada material, reproduced here for non-commercial public use with attribution. A donation does not buy access to any record.",
     fr: "Les listes d'employeurs visés par une EIMT proviennent des données ouvertes du gouvernement du Canada, sous la Licence du gouvernement ouvert, Canada, qui en permet la réutilisation. Le contenu du Guichet-Emplois est du matériel du gouvernement du Canada, reproduit ici avec attribution pour un usage public non commercial. Un don ne donne accès à aucun dossier.",
   },
+  "support.law_text_ads": {
+    en: "The LMIA employer lists come from the Government of Canada's open data under the Open Government Licence, Canada, which permits reuse. Job Bank content is Government of Canada material, reproduced here with attribution. Neither a donation nor an advertiser buys access to any record or a say in what is published.",
+    fr: "Les listes d'employeurs visés par une EIMT proviennent des données ouvertes du gouvernement du Canada, sous la Licence du gouvernement ouvert, Canada, qui en permet la réutilisation. Le contenu du Guichet-Emplois est du matériel du gouvernement du Canada, reproduit ici avec attribution. Ni un don ni un annonceur ne donne accès à un dossier ni droit de regard sur ce qui est publié.",
+  },
 
   // -- indicator basis sentences ------------------------------------------------------
   // The pipeline writes each indicator's basis as an English sentence
@@ -1510,10 +1678,6 @@ const STRINGS = {
     fr: "Ce site ne sert pas ses pages aux navigateurs automatisés. L'ensemble des données se trouve dans les fichiers sous {downloads} (par exemple {example}), et le guide pour les machines, à {llms}, énumère chaque fichier.",
   },
   // --- measurement, citation and bluesky ---
-  "data.views_note": {
-    en: "The site counts the pages it serves in aggregate, on its own server: for each response it keeps the kind of page, the language, the country reported by Cloudflare's network, the name of the referring website, the response status, whether the request came from a crawler or from a person's browser, and the type of device (computer, phone or tablet) the browser reports. When a feed reader fetches a feed and states how many people it fetches it for, that number is kept as well. To count how many people visit each day without keeping their addresses, a request from a browser also gets a visitor code: the IP address and the browser's identification are hashed (SHA-256) with a key that changes every day (UTC) and is derived from a secret only the site's server holds, and the result is cut to 16 characters. The address and the browser's identification are then dropped. The same browser gets a different code the next day, and without the site's secret no one can work out a code from an address. The codes are deleted after three months with the rest of the raw counts; the daily record keeps only how many there were. The site sets no cookie for these counts and keeps no IP address. The one measuring script the pages load in the browser is Cloudflare Web Analytics, which records each page view (the page, the referring website, the country, the browser, the operating system and the type of device) and how long the page took to load. Cloudflare states that this script sets no cookie, stores nothing in the browser and does not fingerprint visitors by their IP address, their browser's identification or any other data. Before the pages are shown, Cloudflare, the network that carries the site, also checks that a visitor's browser is a real browser, usually without the visitor doing anything; when the check passes, it sets a cookie named cf_clearance that records the pass, so the check is not repeated on every page. The site reads nothing from that cookie and still sets none of its own for these counts.",
-    fr: "Le site compte de façon agrégée les pages qu'il sert, sur son propre serveur : pour chaque réponse, il conserve le type de page, la langue, le pays indiqué par le réseau de Cloudflare, le nom du site d'où vient le visiteur, le statut de la réponse, si la requête vient d'un robot d'indexation ou du navigateur d'une personne, et le type d'appareil (ordinateur, téléphone ou tablette) qu'indique le navigateur. Lorsqu'un lecteur de fils télécharge un fil et indique pour combien de personnes il le fait, ce nombre est aussi conservé. Pour compter combien de personnes viennent chaque jour sans conserver leur adresse, une requête venant d'un navigateur reçoit aussi un code de visiteur : l'adresse IP et l'identification du navigateur sont hachées (SHA-256) avec une clé qui change chaque jour (UTC) et qui est dérivée d'un secret que seul le serveur du site détient, puis le résultat est réduit à 16 caractères. L'adresse et l'identification du navigateur sont ensuite écartées. Le même navigateur reçoit un code différent le lendemain, et sans le secret du site personne ne peut retrouver un code à partir d'une adresse. Les codes sont supprimés après trois mois avec les autres comptes bruts; le relevé quotidien ne garde que leur nombre. Le site ne dépose aucun témoin pour ces comptes et ne conserve aucune adresse IP. Le seul script de mesure que les pages chargent dans le navigateur est Cloudflare Web Analytics, qui enregistre chaque page vue (la page, le site d'où vient le visiteur, le pays, le navigateur, le système d'exploitation et le type d'appareil) et le temps de chargement de la page. Selon Cloudflare, ce script ne dépose aucun témoin, ne conserve rien dans le navigateur et n'établit aucune empreinte numérique des visiteurs à partir de leur adresse IP, de l'identification de leur navigateur ou de toute autre donnée. Avant d'afficher les pages, Cloudflare, le réseau qui achemine le site, vérifie aussi que le navigateur du visiteur est un vrai navigateur, le plus souvent sans que le visiteur ait quoi que ce soit à faire; si la vérification réussit, il dépose un témoin nommé cf_clearance qui en garde la trace, pour que la vérification ne soit pas répétée à chaque page. Le site ne lit rien de ce témoin et ne dépose toujours aucun témoin de son côté pour ces comptes.",
-  },
   "cite.title": { en: "How to Cite", fr: "Comment citer" },
   "cite.text": {
     en: "Each new ESDC quarter is deposited on Zenodo, with a DOI, as a version of the files derived from ESDC's lists alone (approved_quarterly.csv, refused_quarterly.csv and esdc_resources.csv). Cite the version you used:",
@@ -3376,6 +3540,15 @@ const STRINGS = {
   "data.change_browser_check": {
     en: "Pages are now shown to browsers after a short automatic check by Cloudflare, and to crawlers Cloudflare has verified (search engines, AI search and assistants, link previews). Other automated clients are refused on the pages. The bulk files, the feeds, robots.txt and llms.txt stay open to any client. Link previews in messaging apps receive the page's title and description only. The notes under About on this page name the cookie the check sets.",
     fr: "Les pages sont maintenant affichées aux navigateurs après une courte vérification automatique de Cloudflare, et aux robots d'indexation que Cloudflare a vérifiés (moteurs de recherche, recherche et assistants d'IA, aperçus de liens). Les autres clients automatisés ne reçoivent plus les pages. Les fichiers de données en bloc, les fils, robots.txt et llms.txt restent ouverts à tout client. Les aperçus de liens des applications de messagerie ne reçoivent que le titre et la description de la page. Les notes sous À propos sur cette page nomment le témoin que dépose la vérification.",
+  },
+  "data.change_privacy_page": {
+    en: "The notes on privacy and on how the site counts visits moved from this page to a privacy page of their own, which also lists the cookies a visit can involve.",
+    fr: "Les notes sur la confidentialité et sur le comptage des visites sont passées de cette page à une page de confidentialité distincte, qui énumère aussi les témoins qu'une visite peut mettre en jeu.",
+  },
+  // For the CHANGELOG row added the day ads go live (docs/ads.md).
+  "data.change_ads": {
+    en: "The site now shows ads served by Google AdSense. The privacy page describes what the ads collect, how it is decided whether they are personalized, and the choice readers have. Advertisers have no say in what is published.",
+    fr: "Le site affiche maintenant des publicités diffusées par Google AdSense. La page de confidentialité décrit ce que les publicités recueillent, comment se décide leur personnalisation et le choix offert aux lecteurs. Les annonceurs n'ont aucun droit de regard sur ce qui est publié.",
   },
   "data.recomputed_access": { en: "Nothing recomputed; who is served the pages", fr: "Aucun recalcul; à qui les pages sont servies" },
 } as const satisfies Record<string, Entry>;

@@ -7,7 +7,7 @@ import type { AppEnv, Env } from "../env";
 import {
   basisText, decimal, indicatorLabel, indicatorStateLabel, numberLocale, provinceName, streamLabel, t, tj, tn, type Key, type Lang,
 } from "../i18n";
-import { Badge, Layout, fmtInt, fmtWage, noDataPage, page, periodLabel } from "../layout";
+import { Badge, Layout, Script, fmtInt, fmtWage, noDataPage, page, periodLabel } from "../layout";
 import { sourceLabel } from "./search";
 import { WATCH_MAX } from "./watchlist";
 import { MiniMap } from "../minimap";
@@ -800,7 +800,7 @@ export async function employerPage(c: Context<AppEnv>): Promise<Response> {
         <p>{tj(lang, "employer.info_report", { form: <a href={REPORT_URL} rel="noopener">{t(lang, "employer.info_form")}</a> })}</p>
         <p>{t(lang, "employer.info_rights")}</p>
       </section>
-      <script src="/watchlist.js"></script>
+      <Script src="/watchlist.js" />
     </Layout>,
   );
 }

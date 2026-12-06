@@ -21,7 +21,8 @@
 //
 // The key holds everything the page is a function of: the Worker's version id
 // (a deploy of new code never serves a page the old code rendered), the ETag
-// of stats.json (the data deploy), the page's language, path and query, and
+// of stats.json (the data deploy), the page's language (and, while ads are on,
+// whether the visitor is in Quebec), path and query, and
 // for a profile a digest of its published responses and corrections in the
 // forms database, which change between deploys: a response or correction
 // published, resolved or withdrawn changes the key at once. Those rows are
@@ -43,6 +44,7 @@
 // cache.
 
 import type { Context, Next } from "hono";
+import { adsEnabled, requestInQuebec } from "./ads";
 import { bodyEtag } from "./conditional";
 import { assetResponse, EMPLOYER_ID_RE } from "./data";
 import type { AppEnv } from "./env";
@@ -83,10 +85,13 @@ export async function formsDigest(rows: SiteRows): Promise<string> {
   return hex(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text))).slice(0, 16);
 }
 
-// The synthetic URL a page is stored under.
-export function pageCacheKey(versionId: string, dataTag: string, forms: string | null, lang: string, url: URL): string {
+// The synthetic URL a page is stored under. While ads are on, a page rendered
+// for a visitor in Quebec differs from the others (ads.ts: the consent notice
+// and the default against personalized ads), so it is stored apart, under
+// "<lang>-qc".
+export function pageCacheKey(versionId: string, dataTag: string, forms: string | null, lang: string, url: URL, quebec = false): string {
   const version = [versionId, dataTag, forms ?? ""].map(encodeURIComponent).join(".");
-  return `${KEY_ORIGIN}/${version}/${lang}${url.pathname}${url.search}`;
+  return `${KEY_ORIGIN}/${version}/${lang}${quebec ? "-qc" : ""}${url.pathname}${url.search}`;
 }
 
 function isHtml(res: Response): boolean {
@@ -116,7 +121,8 @@ async function keyFor(c: Context<AppEnv>, url: URL): Promise<string | null> {
     if (!rows) return null; // the page reads them again and renders without the cache
     c.set("siteRows", rows);
   }
-  return pageCacheKey(versionId, dataTag, rows ? await formsDigest(rows) : null, c.get("lang"), url);
+  const quebec = adsEnabled(c.env) && requestInQuebec(c);
+  return pageCacheKey(versionId, dataTag, rows ? await formsDigest(rows) : null, c.get("lang"), url, quebec);
 }
 
 export async function pageCache(c: Context<AppEnv>, next: Next): Promise<Response | void> {

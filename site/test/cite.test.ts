@@ -74,63 +74,52 @@ describe("how to cite", () => {
   });
 });
 
-describe("statements on the Data and Support pages", () => {
-  it("says the site counts pages in aggregate, in both languages", async () => {
-    const en = await get("/data", fakeAssets);
-    expect(en).toContain("The site counts the pages it serves in aggregate");
-    expect(en).toContain("keeps no IP address.");
+describe("statements on the privacy, Data and Support pages", () => {
+  it("says the site counts pages on its own server, in both languages", async () => {
+    const en = await get("/privacy", fakeAssets);
+    expect(en).toContain("The site counts the pages it serves, on its own server.");
+    expect(en).toContain("The site keeps no IP address and sets no cookie for any of this.");
     // The visitor code in plain words: what is hashed, that it rotates daily, that no address is kept.
-    expect(en).toContain("a visitor code: the IP address and the browser&#39;s identification are hashed (SHA-256) with a key that changes every day (UTC)");
-    expect(en).toContain("The address and the browser&#39;s identification are then dropped.");
+    expect(en).toContain("The IP address and the browser&#39;s identification are hashed (SHA-256) with a key that changes every day (UTC)");
+    expect(en).toContain("The address and the identification are then dropped.");
     expect(en).toContain("The same browser gets a different code the next day");
-    const fr = (await get("/data?lang=fr", fakeAssets)).replace(/[  ]/g, " ");
-    expect(fr).toContain("Le site compte de façon agrégée les pages qu’il sert");
-    expect(fr).toContain("l’adresse IP et l’identification du navigateur sont hachées (SHA-256) avec une clé qui change chaque jour (UTC)");
-    expect(fr).toContain("L’adresse et l’identification du navigateur sont ensuite écartées.");
+    const fr = (await get("/privacy?lang=fr", fakeAssets)).replace(/[  ]/g, " ");
+    expect(fr).toContain("Le site compte les pages qu’il sert, sur son propre serveur.");
+    expect(fr).toContain("L’adresse IP et l’identification du navigateur sont hachées (SHA-256) avec une clé qui change chaque jour (UTC)");
+    expect(fr).toContain("L’adresse et l’identification sont ensuite écartées.");
     expect(fr).toContain("Le même navigateur reçoit un code différent le lendemain");
-    expect(fr).toContain("ne conserve aucune adresse IP.");
+    expect(fr).toContain("Le site ne conserve aucune adresse IP et ne dépose aucun témoin pour ces comptes.");
   });
 
-  it("names Cloudflare Web Analytics as the one measuring script, in both languages", async () => {
-    const en = await get("/data", fakeAssets);
-    expect(en).toContain("The site sets no cookie for these counts and keeps no IP address.");
-    expect(en).toContain("The one measuring script the pages load in the browser is Cloudflare Web Analytics, which records each page view");
+  it("names Cloudflare Web Analytics and what it records, in both languages", async () => {
+    const en = await get("/privacy", fakeAssets);
+    expect(en).toContain("The pages also load Cloudflare Web Analytics, which records each page view");
     expect(en).toContain("Cloudflare states that this script sets no cookie, stores nothing in the browser and does not fingerprint visitors by their IP address");
     expect(en).not.toContain("runs no tracking script");
-    const fr = (await get("/data?lang=fr", fakeAssets)).replace(/[  ]/g, " ");
-    expect(fr).toContain("Le site ne dépose aucun témoin pour ces comptes et ne conserve aucune adresse IP.");
-    expect(fr).toContain("Le seul script de mesure que les pages chargent dans le navigateur est Cloudflare Web Analytics, qui enregistre chaque page vue");
+    const fr = (await get("/privacy?lang=fr", fakeAssets)).replace(/[  ]/g, " ");
+    expect(fr).toContain("Les pages chargent aussi Cloudflare Web Analytics, qui enregistre chaque page vue");
     expect(fr).toContain("Selon Cloudflare, ce script ne dépose aucun témoin, ne conserve rien dans le navigateur et n’établit aucune empreinte numérique des visiteurs");
     expect(fr).not.toContain("aucun script de suivi");
   });
 
   it("names the cookie Cloudflare's browser check sets, and says the site reads nothing from it, in both languages", async () => {
+    const en = await get("/privacy", fakeAssets);
+    expect(en).toContain('<td data-label="Cookie" class="mono">cf_clearance</td>');
+    expect(en).toContain("Records that your browser passed Cloudflare&#39;s automatic check, so the check is not repeated on every page. The site reads nothing from it.");
+    expect(en).toContain("sets the cf_clearance cookie when the check passes.");
+    const fr = (await get("/privacy?lang=fr", fakeAssets)).replace(/[  ]/g, " ");
+    expect(fr).toContain('<td data-label="Témoin" class="mono">cf_clearance</td>');
+    expect(fr).toContain("Indique que votre navigateur a réussi la vérification automatique de Cloudflare, pour qu’elle ne soit pas répétée à chaque page. Le site n’en lit rien.");
+    expect(fr).toContain("dépose le témoin cf_clearance si la vérification réussit.");
+  });
+
+  it("points from the Data page to the privacy page, which the Data page no longer repeats", async () => {
     const en = await get("/data", fakeAssets);
-    // Once under About, once in the note on how visits are counted.
-    expect(en.split("cf_clearance").length - 1).toBe(2);
-    expect(en).toContain(
-      "The site has no visitor accounts and sets no tracking cookies. Before the pages are shown, Cloudflare, the network that carries the site, " +
-        "checks that a visitor&#39;s browser is a real browser, usually without the visitor doing anything; when the check passes, it sets a cookie " +
-        "named cf_clearance that records the pass, so the check is not repeated on every page. The site reads nothing from that cookie and sets none " +
-        "of its own for counting.",
-    );
-    expect(en).toContain(
-      "Before the pages are shown, Cloudflare, the network that carries the site, also checks that a visitor&#39;s browser is a real browser, " +
-        "usually without the visitor doing anything; when the check passes, it sets a cookie named cf_clearance that records the pass, so the check " +
-        "is not repeated on every page. The site reads nothing from that cookie and still sets none of its own for these counts.",
-    );
+    expect(en).toContain('are described on the <a href="/privacy">privacy page</a>.');
+    expect(en).not.toContain("cf_clearance");
     const fr = (await get("/data?lang=fr", fakeAssets)).replace(/[  ]/g, " ");
-    expect(fr.split("cf_clearance").length - 1).toBe(2);
-    expect(fr).toContain(
-      "Le site n’a pas de comptes de visiteurs et ne dépose aucun témoin de suivi. Avant d’afficher les pages, Cloudflare, le réseau qui achemine " +
-        "le site, vérifie que le navigateur du visiteur est un vrai navigateur, le plus souvent sans que le visiteur ait quoi que ce soit à faire; si " +
-        "la vérification réussit, il dépose un témoin nommé cf_clearance qui en garde la trace, pour que la vérification ne soit pas répétée à chaque " +
-        "page. Le site ne lit rien de ce témoin et n’en dépose aucun de son côté pour compter les visites.",
-    );
-    expect(fr).toContain(
-      "Avant d’afficher les pages, Cloudflare, le réseau qui achemine le site, vérifie aussi que le navigateur du visiteur est un vrai navigateur",
-    );
-    expect(fr).toContain("Le site ne lit rien de ce témoin et ne dépose toujours aucun témoin de son côté pour ces comptes.");
+    expect(fr).toContain('sont décrits dans la <a href="/privacy">page de confidentialité</a>.');
+    expect(fr).not.toContain("cf_clearance");
   });
 
   it("notes that the Bluesky post is free", async () => {

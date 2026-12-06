@@ -6,7 +6,7 @@ import type { AppEnv, Env } from "../env";
 import {
   clientStrings, indicatorLabel, indicatorShortLabel, numberLocale, provinceName, streamLabel, t, tj, tn, type Key, type Lang,
 } from "../i18n";
-import { Badge, Chip, ClientData, Layout, fmtInt, fmtWage, noDataPage, page, periodLabel, slashBreaks } from "../layout";
+import { Badge, Chip, ClientData, Layout, Script, fmtInt, fmtWage, noDataPage, page, periodLabel, slashBreaks } from "../layout";
 import {
   PAGE_SIZE, STATUSES, YEAR_MIN, parseQuery, runSearch, type Facets, type SearchQuery, type SearchResult,
 } from "../search_db";
@@ -417,7 +417,7 @@ export async function searchPage(c: Context<AppEnv>): Promise<Response> {
         </div>
       </form>
       <ClientData id="i18n" data={searchClientData(lang)} />
-      <script src="/search.js"></script>
+      <Script src="/search.js" />
     </Layout>,
   );
   // The fallback is a passing state: a browser must not keep it for five

@@ -3,7 +3,7 @@ import { HowToCite, STYLE_LABEL, datasetBibtex, datasetRis, isoDate, validCitati
 import { loadStats } from "../data";
 import type { AppEnv } from "../env";
 import { t, type Key, type Lang } from "../i18n";
-import { Layout, noDataPage, page } from "../layout";
+import { Layout, Script, noDataPage, page } from "../layout";
 import { pageSeo } from "../seo";
 
 // How to cite the website and the Zenodo deposit of its files. The citations
@@ -48,7 +48,7 @@ export async function citePage(c: Context<AppEnv>): Promise<Response> {
           </>
         )}
       </div>
-      <script src="/cite.js" defer></script>
+      <Script src="/cite.js" defer />
     </Layout>,
   );
 }

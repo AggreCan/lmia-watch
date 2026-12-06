@@ -94,8 +94,16 @@
   // donate button; empty keeps donations closed. DONATE_LABEL and
   // DONATE_LABEL_FR override the button text on English and French pages
   // (empty uses the default).
+  // Google AdSense (src/ads.ts, docs/ads.md). ADSENSE_CLIENT is the publisher's
+  // client id ("ca-pub-" and 16 digits); empty keeps the site free of ads.
+  // Setting it loads the ad script on pages with content, serves /ads.txt,
+  // adds the ad sections to /privacy and drops Donate from the nav.
+  // ADSENSE_SLOT, optional, is the id of a display unit drawn at the foot of
+  // each page; empty leaves placement to Auto ads.
   "vars": {
     "ALERT_FROM": "alerts@lmiawatch.ca",
+    "ADSENSE_CLIENT": "",
+    "ADSENSE_SLOT": "",
     "DONATE_URL": "https://ko-fi.com/lmiawatch",
     "DONATE_LABEL": "Support on Ko-fi",
     "DONATE_LABEL_FR": "Soutenir sur Ko-fi"

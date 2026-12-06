@@ -124,6 +124,8 @@ the user agent and the About page point at the corrections form.
 | Path | Holds |
 |---|---|
 | `src/index.tsx` | routes, security headers, language cookie, downloads, 404 and error pages |
+| `src/csp.ts` | the content security policy: the fixed allowlist, and the nonce-based policy of pages rendered while ads are on |
+| `src/ads.ts`, `public/ads.js`, `src/pages/privacy.tsx` | Google AdSense behind `ADSENSE_CLIENT` in `wrangler.jsonc` (empty: no ads), `/ads.txt`, the reader's choice of personalized ads, and the privacy page; `docs/ads.md` |
 | `src/data.ts` | the JSON file shapes and the loaders (assets binding) |
 | `src/layout.tsx` | page shell, badges, formatting helpers, the "not published yet" page |
 | `src/pages/*.tsx` | one file per page; their copy, Methodology and Data included, is keys into `src/i18n.ts` |
