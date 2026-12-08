@@ -1,22 +1,22 @@
-Last successful refresh: 2026-12-08 03:22 UTC
+Last successful refresh: 2026-12-08 08:57 UTC
 
-X post: posted
+X post: already posted
 
-Bluesky post: posted
+Bluesky post: already posted
 
 Zenodo deposit: no new quarter
 
-Search database sync: synced
+Search database sync: nothing to send
 
 Audience roll-up: rolled up
 
 Worker CPU: 2026-12-07: 917,674 ms over 70,755 requests (13.0 ms mean, start-up 36%); month to date 4.1M of 30M included, projection 18M
 
-Search Console: up to date
+Search Console: imported 1 day
 
-IndexNow: submitted 220 URLs
+IndexNow: submitted 7 URLs
 
-Open to international candidates: facet 8209 live, feed 100, new 121, pages read 121, gone on fetch 0, sweep not due, grades A 1349 B 5155 C 1633
+Open to international candidates: skipped: last international-candidates pass was 5.9 h ago
 
 Designated-employer lists: 24 lists (1 blocked, 1 failing, 1 layout, 21 ok), 5979 current rows, 1319 employer matches; blocked: aip_pe; failing: rcip_steinbach; layout: rcip_sault_ste_marie; aip_ns: read live, the copy loaded by hand not in use
 
