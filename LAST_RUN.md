@@ -1,4 +1,4 @@
-Last successful refresh: 2026-12-10 02:23 UTC
+Last successful refresh: 2026-12-10 11:55 UTC
 
 X post: already posted
 
@@ -16,7 +16,7 @@ Search Console: up to date
 
 IndexNow: submitted 7 URLs
 
-Open to international candidates: skipped: last international-candidates pass was 5.4 h ago
+Open to international candidates: skipped: last international-candidates pass was 14.9 h ago
 
 Designated-employer lists: 24 lists (1 blocked, 1 failing, 1 layout, 21 ok), 5979 current rows, 1319 employer matches; blocked: aip_pe; failing: rcip_steinbach; layout: rcip_sault_ste_marie; aip_ns: read live, the copy loaded by hand not in use
 
