@@ -146,19 +146,32 @@ const MetaTags: FC<{ seo?: Seo; lang: Lang; title: string }> = ({ seo, lang, tit
       <>
         <meta name="description" content={seo.description} />
         <meta name="robots" content="noindex" />
+        {seo.noindexCards ? <SocialTags seo={seo} lang={lang} title={title} /> : null}
       </>
     );
   }
+  return (
+    <>
+      <meta name="description" content={seo.description} />
+      <link rel="canonical" href={canonicalUrl(seo.path, lang)} />
+      {alternates(seo.path).map((a) => (
+        <link rel="alternate" hreflang={a.hreflang} href={a.href} />
+      ))}
+      <SocialTags seo={seo} lang={lang} title={title} />
+      {(seo.jsonLd ?? []).map((data) => (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(data) }}></script>
+      ))}
+    </>
+  );
+};
+
+// The link-preview tags (Open Graph and X cards).
+const SocialTags: FC<{ seo: Seo; lang: Lang; title: string }> = ({ seo, lang, title }) => {
   const url = canonicalUrl(seo.path, lang);
   const socialTitle = seo.socialTitle ?? title;
   const image = seo.image;
   return (
     <>
-      <meta name="description" content={seo.description} />
-      <link rel="canonical" href={url} />
-      {alternates(seo.path).map((a) => (
-        <link rel="alternate" hreflang={a.hreflang} href={a.href} />
-      ))}
       <meta property="og:site_name" content={t(lang, "site.name")} />
       <meta property="og:type" content="website" />
       <meta property="og:url" content={url} />
@@ -185,9 +198,6 @@ const MetaTags: FC<{ seo?: Seo; lang: Lang; title: string }> = ({ seo, lang, tit
           <meta name="twitter:image:alt" content={image.alt(lang)} />
         </>
       ) : null}
-      {(seo.jsonLd ?? []).map((data) => (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: scriptJson(data) }}></script>
-      ))}
     </>
   );
 };

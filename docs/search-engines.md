@@ -826,6 +826,61 @@ The sitemap dates each directory page by the night its rows last changed:
 the database's `directory_pages` table keeps each page's hash and that date,
 so a night that leaves a page as it was keeps its lastmod.
 
+### Profiles offered to search engines
+
+Google showed the site in 800 to 1,750 searches a day from 2026-10-23, and
+on 2026-11-08 that fell to about 80, then to about 20 a day. Search Console's
+URL inspection on 2026-12-13 found no block: Googlebot was served 200s,
+robots.txt allowed every page sampled, no page carried noindex, and Google
+agreed with every canonical. Pages crawled during the first weeks (release,
+ranking and some occupation pages) were still indexed but no longer shown.
+Pages crawled after 2026-11-08 read "Crawled - currently not indexed", the
+home page aside, and 13 of 14 profiles drawn at random read "URL is unknown
+to Google". Googlebot was asking for 56 to 176 pages a day. That is Google
+judging the site as a whole, and half the 168,000 profiles held a single
+record inside the same template text.
+
+Since 2026-12-15 the export offers a profile to search engines only when it
+has a pending posting or an IRCC finding, holds at least five records (list
+rows plus Job Bank postings), or has a record from the data's year or the
+two years before it (`profile_indexed` in
+`pipeline/lmia_pipeline/export_static.py`; `INDEX_YEARS_BACK` and
+`INDEX_MIN_RECORDS`). On the database of 2026-10-17 that kept 93,454
+profiles and left out 74,986; the ones left out had drawn about 12 percent
+of profile impressions and 10 percent of clicks before the drop. Every other
+profile:
+
+- is written with `"noindex": true` in its shard, and the page carries
+  `<meta name="robots" content="noindex">` with no canonical, language
+  alternates or JSON-LD (`profileSeo` in `site/src/seo.ts`). It keeps its
+  link-preview tags, since people still share it;
+- is left out of the sitemap (`sitemap_entries`), from the same set the shard
+  flags come from;
+- stays in the directory, in the related lists and on the site, and robots.txt
+  still lets crawlers fetch it, which they must do to see the tag.
+
+The window is calendar years, so on the first night of each year the
+profiles whose newest record falls in the year that leaves the window, and
+which hold fewer than five records, drop out together. A profile that gains
+a record comes back the same night. IndexNow is unchanged: a profile that
+changed has a new record, which brings it back into the window.
+
+Every profile also opens with a paragraph written from its own records
+(`ProfileLede` in `site/src/pages/employer.tsx`): the place, how many records
+and from which years, the counts the meta description gives, and up to three
+occupations, most often named first. The cards and tables below repeat the
+same labels and notes on every profile, so before this nothing on a profile
+was written about that employer in particular.
+
+What helps beyond the code, and only the operator can do it in Search
+Console: Security and Manual actions (a manual action would explain the
+drop on its own), Sitemaps (submit `sitemap.xml` again after the first
+night's export), and URL inspection, Request indexing, for the home page and
+the hubs (`/occupations`, `/places`, `/releases`, `/trends`, `/data`). Links
+from other sites raise how much Google crawls more than anything on the
+site. Recovery from a site-wide judgment takes weeks to months; the Search
+Console import (section 6) records the daily figures to measure it.
+
 ### ETag and 304
 
 Every HTML page answered 200 to a GET or HEAD carries a weak ETag,

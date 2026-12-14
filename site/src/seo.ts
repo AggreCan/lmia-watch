@@ -55,6 +55,10 @@ export interface Seo {
   image?: SocialImage;
   jsonLd?: object[];
   noindex?: boolean;
+  // A noindex page normally carries no canonical, alternates or cards. A
+  // profile left out of the index is still shared as a link, so it keeps
+  // its og: and twitter: tags (never the canonical, alternates or JSON-LD).
+  noindexCards?: boolean;
 }
 
 type Both = Record<Lang, string>;
@@ -349,7 +353,7 @@ function plural(n: number, one: string, many: string, lang: Lang): string {
   return `${count(n, lang)} ${singular ? one : many}`;
 }
 
-function joinList(parts: string[], lang: Lang): string {
+export function joinList(parts: string[], lang: Lang): string {
   if (parts.length < 2) return parts.join("");
   return `${parts.slice(0, -1).join(", ")} ${lang === "fr" ? "et" : "and"} ${parts[parts.length - 1]}`;
 }
@@ -371,7 +375,9 @@ function clip(text: string, max: number): string {
 
 // One fact per count on the profile's summary card, with and without the
 // positions, which are the first detail to go when space runs short.
-function profileFacts(profile: Profile, lang: Lang): { full: string; short: string }[] {
+// With `fallback` off, a profile with none of these facts gets an empty list
+// rather than its record count (the profile's opening paragraph states that).
+export function profileFacts(profile: Profile, lang: Lang, fallback = true): { full: string; short: string }[] {
   const e = profile.employer;
   const fr = lang === "fr";
   const facts: { full: string; short: string }[] = [];
@@ -406,7 +412,7 @@ function profileFacts(profile: Profile, lang: Lang): { full: string; short: stri
       ? plural(e.finding_count, "constat de non-conformité d’IRCC", "constats de non-conformité d’IRCC", lang)
       : plural(e.finding_count, "IRCC non-compliance finding", "IRCC non-compliance findings", lang));
   }
-  if (facts.length === 0) {
+  if (facts.length === 0 && fallback) {
     const records = profile.postings.length + profile.esdc.length;
     add(fr
       ? plural(records, "dossier EIMT public", "dossiers EIMT publics", lang)
@@ -440,7 +446,9 @@ export function profileDescription(profile: Profile, lang: Lang): string {
 }
 
 // The title is the one the layout would write from the page's heading, set
-// here so the head given to a link preview (preview.ts) reads the same.
+// here so the head given to a link preview (preview.ts) reads the same. A
+// profile the export marked noindex (a few old records, nothing pending)
+// stays readable and linked but is not offered to search engines.
 export function profileSeo(profile: Profile, lang: Lang): Seo {
   const e = profile.employer;
   return {
@@ -450,6 +458,8 @@ export function profileSeo(profile: Profile, lang: Lang): Seo {
     socialTitle: e.display_name,
     image: SOCIAL_SQUARE,
     jsonLd: [profileBreadcrumbJsonLd(e.province, lang)],
+    noindex: profile.noindex === true,
+    noindexCards: true,
   };
 }
 

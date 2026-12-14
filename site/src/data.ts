@@ -100,7 +100,7 @@ export interface Profile {
   };
   names: { name: string; source: string }[];
   postings: {
-    posting_id: number; employer_raw: string; title: string | null; noc_code: string | null; street: string | null;
+    posting_id: number; employer_raw: string; title: string | null; noc_code: string | null; noc_title?: string | null; street: string | null;
     city: string | null; province: string | null; postal_code: string | null; wage_min: number | null;
     wage_max: number | null; wage_unit: string | null; vacancies: number | null; date_posted: string | null;
     valid_through: string | null; first_seen: string; last_seen: string; flag_current: string;
@@ -139,6 +139,9 @@ export interface Profile {
   // (pipeline/lmia_pipeline/directory.py). Written only when there are any;
   // loadProfile fills in an empty list.
   related: RelatedRow[];
+  // true when the export leaves the profile out of search engines' indexes
+  // (export_static.profile_indexed); absent on every other profile.
+  noindex?: boolean;
 }
 
 // A related employer: its id and name, and its city when that is not the profile's.

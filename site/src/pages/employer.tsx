@@ -11,7 +11,7 @@ import { Badge, Layout, Script, fmtInt, fmtWage, noDataPage, page, periodLabel }
 import { sourceLabel } from "./search";
 import { WATCH_MAX } from "./watchlist";
 import { MiniMap } from "../minimap";
-import { profileSeo } from "../seo";
+import { joinList, profileFacts, profileSeo } from "../seo";
 import {
   OTHER, cityPath, directoryCode, directoryPath, loadDirectories, occupationLinks, provincePath, type OccupationLinks,
 } from "../crosslinks";
@@ -319,6 +319,91 @@ const EsdcRecordRow = ({ r, lang, occupations }: { r: Profile["esdc"][number]; l
   </tr>
 );
 
+// -- opening paragraph -----------------------------------------------------------
+// The cards and tables below repeat the same labels and notes on every profile,
+// so this paragraph is the one place a profile is described in sentences of its
+// own: where the employer is, how many records and over which years, what they
+// hold (the counts the meta description gives) and the occupations named.
+const LEDE_OCCUPATIONS = 3;
+
+interface NamedOccupation { code: string; title: string; english: boolean; n: number; order: number }
+
+// Occupations by how many records name them, ties in the order first met
+// (records newest first). A NOC 2021 code takes its title from the
+// occupations index in the page's language; an older code, the title as ESDC
+// published it, which is English. One title under a NOC 2021 and a NOC 2011
+// code counts once, under the code met first.
+function namedOccupations(profile: Profile, lang: Lang, links: OccupationLinks): NamedOccupation[] {
+  const seen = new Map<string, NamedOccupation>();
+  const add = (code: string | null, published: string | null) => {
+    if (!code) return;
+    const known = links.get(code)?.[lang];
+    const title = known ?? published;
+    if (!title) return;
+    const key = title.toLowerCase();
+    const hit = seen.get(key);
+    if (hit) hit.n += 1;
+    else seen.set(key, { code, title, english: !known && lang === "fr", n: 1, order: seen.size });
+  };
+  for (const r of profile.esdc) add(r.noc_code, r.noc_title);
+  for (const p of profile.postings) add(p.noc_code, p.noc_title ?? null);
+  return [...seen.values()].sort((a, b) => b.n - a.n || a.order - b.order);
+}
+
+// "Cooks" mid-sentence reads "cooks"; an acronym or a title in capitals stays as written.
+function midSentence(title: string): string {
+  return /^\p{Lu}\p{Ll}/u.test(title) ? title.charAt(0).toLowerCase() + title.slice(1) : title;
+}
+
+function joinNodes(items: unknown[], lang: Lang): unknown[] {
+  return items.flatMap((item, i) => (i === 0 ? [item] : [i === items.length - 1 ? (lang === "fr" ? " et " : " and ") : ", ", item]));
+}
+
+const ProfileLede = ({ profile, lang, occupations }: { profile: Profile; lang: Lang; occupations: OccupationLinks }) => {
+  const { employer: e, esdc, postings } = profile;
+  const total = esdc.length + postings.length;
+  if (total === 0) return null;
+  const years = [...esdc.map((r) => r.period.slice(0, 4)), ...postings.map((p) => (p.date_posted ?? p.first_seen).slice(0, 4))]
+    .filter((y) => /^[0-9]{4}$/.test(y))
+    .sort();
+  const first = years[0];
+  const last = years[years.length - 1];
+  const span = !first ? "" : first === last ? t(lang, "employer.lede_year", { year: first }) : t(lang, "employer.lede_years", { first, last });
+  const prov = e.province ? provinceName(lang, e.province) : "";
+  // Mid-sentence, "Head office outside Canada" takes a small letter, as in the meta description.
+  const where = [e.city, e.province === "XX" ? prov.charAt(0).toLowerCase() + prov.slice(1) : prov].filter(Boolean).join(", ");
+  const opening = tn(lang, "employer.lede_one", "employer.lede_many", total, {
+    name: e.display_name,
+    place: where ? ` (${where})` : "",
+    n: fmtInt(total, lang),
+    span,
+  }).replace(/ \.$/, ".");
+  const facts = profileFacts(profile, lang, false).map((f) => f.full);
+  const flaggedApproved = postings.filter((p) => p.flag_current === "approved").length;
+  const lapsed = postings.filter((p) => p.flag_current !== "requested" && p.flag_current !== "approved").length;
+  if (flaggedApproved) {
+    facts.push(tn(lang, "employer.lede_approved_one", "employer.lede_approved_many", flaggedApproved, { n: fmtInt(flaggedApproved, lang) }));
+  }
+  if (lapsed) facts.push(tn(lang, "employer.lede_lapsed_one", "employer.lede_lapsed_many", lapsed, { n: fmtInt(lapsed, lang) }));
+  const named = namedOccupations(profile, lang, occupations);
+  const occupationKey: Key = named.length === 1
+    ? "employer.lede_occupation"
+    : named.length > LEDE_OCCUPATIONS ? "employer.lede_occupations_top" : "employer.lede_occupations";
+  const list = named.slice(0, LEDE_OCCUPATIONS).map((o) => (
+    <>
+      {o.english ? <span lang="en">{midSentence(o.title)}</span> : midSentence(o.title)}{" "}
+      ({tj(lang, "employer.noc", { code: <NocCode code={o.code} links={occupations} lang={lang} /> })})
+    </>
+  ));
+  return (
+    <p id="profile-lede">
+      {opening}
+      {facts.length ? ` ${t(lang, "employer.lede_facts", { facts: joinList(facts, lang) })}` : ""}
+      {list.length ? <> {tj(lang, occupationKey, { list: joinNodes(list, lang) })}</> : null}
+    </p>
+  );
+};
+
 interface ResponseRow { received_at: string; statement: string; contact_name: string | null }
 interface CorrectionRow { received_at: string; record_ref: string | null; request: string; resolution: string | null; resolved_at: string | null }
 
@@ -531,6 +616,7 @@ export async function employerPage(c: Context<AppEnv>): Promise<Response> {
           <a href={REPORT_URL} class="btn btn-active" rel="noopener">{t(lang, "employer.report")}</a>
         </div>
       </section>
+      <ProfileLede profile={profile} lang={lang} occupations={occupations} />
 
       <section class="cards">
         <div class="card">

@@ -392,6 +392,19 @@ const STRINGS = {
   "employer.all_provinces": { en: "All provinces", fr: "Toutes les provinces" },
   "employer.no_location": { en: "Location not on record", fr: "Lieu non consigné" },
   "employer.id_line": { en: "{location}. Employer ID {id}", fr: "{location}. Identifiant de l'employeur : {id}" },
+  // The profile's opening paragraph, written from its own records.
+  "employer.lede_one": { en: "{name}{place} appears in {n} public LMIA record {span}.", fr: "{name}{place} figure dans {n} dossier EIMT public {span}." },
+  "employer.lede_many": { en: "{name}{place} appears in {n} public LMIA records {span}.", fr: "{name}{place} figure dans {n} dossiers EIMT publics {span}." },
+  "employer.lede_year": { en: "from {year}", fr: "de {year}" },
+  "employer.lede_years": { en: "from {first} to {last}", fr: "de {first} à {last}" },
+  "employer.lede_facts": { en: "The records show {facts}.", fr: "On y trouve {facts}." },
+  "employer.lede_approved_one": { en: '{n} Job Bank posting with the "Approved LMIA" flag', fr: "{n} offre du Guichet-Emplois portant la mention « EIMT approuvée »" },
+  "employer.lede_approved_many": { en: '{n} Job Bank postings with the "Approved LMIA" flag', fr: "{n} offres du Guichet-Emplois portant la mention « EIMT approuvée »" },
+  "employer.lede_lapsed_one": { en: "{n} lapsed Job Bank posting that carried an LMIA flag", fr: "{n} offre échue du Guichet-Emplois qui portait une mention EIMT" },
+  "employer.lede_lapsed_many": { en: "{n} lapsed Job Bank postings that carried an LMIA flag", fr: "{n} offres échues du Guichet-Emplois qui portaient une mention EIMT" },
+  "employer.lede_occupation": { en: "The occupation named is {list}.", fr: "La profession inscrite est {list}." },
+  "employer.lede_occupations": { en: "The occupations named are {list}.", fr: "Les professions inscrites sont {list}." },
+  "employer.lede_occupations_top": { en: "The occupations named most often are {list}.", fr: "Les professions inscrites le plus souvent sont {list}." },
   "employer.under_review": { en: "under review, observed on Job Bank {date}", fr: "en cours d'examen, observée au Guichet-Emplois le {date}" },
   "employer.since": { en: "since {date}", fr: "depuis le {date}" },
   "employer.respond": { en: "Submit an Employer Response", fr: "Soumettre une réponse de l'employeur" },
@@ -3544,6 +3557,10 @@ const STRINGS = {
   "data.change_privacy_page": {
     en: "The notes on privacy and on how the site counts visits moved from this page to a privacy page of their own, which also lists the cookies a visit can involve.",
     fr: "Les notes sur la confidentialité et sur le comptage des visites sont passées de cette page à une page de confidentialité distincte, qui énumère aussi les témoins qu'une visite peut mettre en jeu.",
+  },
+  "data.change_profile_lede": {
+    en: "Each employer page now opens with a short paragraph written from its records: where the employer is, how many records it has and from which years, what they hold, and the occupations they name.",
+    fr: "Chaque page d'employeur s'ouvre maintenant sur un court paragraphe tiré de ses dossiers : le lieu, le nombre de dossiers et leurs années, leur contenu et les professions qu'ils nomment.",
   },
   "data.change_ads": {
     en: "The site now shows ads served by Google AdSense. The privacy page describes what the ads collect, how it is decided whether they are personalized, and the choice readers have. Advertisers have no say in what is published.",
