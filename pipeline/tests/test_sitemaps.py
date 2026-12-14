@@ -1,16 +1,29 @@
+import json
 import xml.etree.ElementTree as ET
 
+import pytest
+
 from lmia_pipeline import config, export_static, status
-from lmia_pipeline.db import upsert_employer
+from lmia_pipeline.db import set_meta, upsert_employer
 
 NS = {"sm": export_static.SITEMAP_NS}
 BASE = "https://lmiawatch.ca"
 NOW = "2026-10-12T00:00:00Z"
 
 
+def add_rows(conn, eid: str, periods: list[str], list_name: str = "positive") -> None:
+    for period in periods:
+        conn.execute("INSERT INTO esdc_records (list, period, employer_id, employer_raw, province, lmias, positions, "
+                     "resource_id, row_hash) VALUES (?, ?, ?, 'raw', 'BC', 1, 1, 'r', ?)",
+                     (list_name, period, eid, f"{eid}-{list_name}-{period}"))
+
+
 def seed(conn, n: int) -> list[str]:
     ids = [upsert_employer(conn, f"Employer {i:03d} Ltd", "BC", source="esdc_positive", city="Kelowna", now=NOW)
            for i in range(n)]
+    # Five records each, so the sitemap offers every profile whatever year the tests run in.
+    for eid in ids:
+        add_rows(conn, eid, ["2019Q1", "2019Q2", "2019Q3", "2019Q4", "2020Q1"])
     status.recompute(conn, now=NOW)
     return sorted(ids)
 
@@ -93,3 +106,52 @@ def test_static_export_writes_the_sitemaps(conn, tmp_path, monkeypatch):
     text = (tmp_path / "static" / "sitemaps" / "index.xml").read_text(encoding="utf-8")
     assert text.startswith('<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex ')
     assert f"<loc>{BASE}/sitemap-1.xml</loc>" in text
+
+
+@pytest.mark.parametrize("last_seen, records, pending, findings, expected", [
+    ("2024-03-31", 1, 0, 0, True),    # newest record two years before the data's year
+    ("2023-12-31", 1, 0, 0, False),   # three years before: out
+    ("2026-06-30", 1, 0, 0, True),
+    ("2019-06-30", 5, 0, 0, True),    # old, but five records
+    ("2019-06-30", 4, 0, 0, False),
+    ("2015-12-31", 1, 1, 0, True),    # a pending posting
+    ("2015-12-31", 1, 0, 1, True),    # an IRCC finding
+    (None, 0, 0, 0, False),
+    ("", 1, 0, 0, False),
+])
+def test_which_profiles_are_offered_to_search_engines(last_seen, records, pending, findings, expected):
+    assert export_static.profile_indexed(last_seen, records, pending, findings, 2026) is expected
+
+
+def test_thin_old_profiles_leave_the_sitemap_and_carry_noindex(conn, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "SITE_URL", BASE)
+    recent = upsert_employer(conn, "Recent One Ltd", "BC", source="esdc_positive", now=NOW)
+    old = upsert_employer(conn, "Old One Ltd", "BC", source="esdc_positive", now=NOW)
+    old_many = upsert_employer(conn, "Old Many Ltd", "BC", source="esdc_positive", now=NOW)
+    old_refused = upsert_employer(conn, "Old Refused Ltd", "BC", source="esdc_negative", now=NOW)
+    add_rows(conn, recent, ["2024Q2"])
+    add_rows(conn, old, ["2023Q4"])
+    add_rows(conn, old_many, ["2016Q1", "2016Q2", "2016Q3", "2016Q4", "2017Q3"])
+    add_rows(conn, old_refused, ["2021Q1", "2021Q2"], list_name="negative")
+    status.recompute(conn, now=NOW)
+    set_meta(conn, "data_as_of", "2026-12-13")
+
+    assert export_static.indexed_ids(conn, "2026-12-13") == {recent, old_many}
+    # The window moves with the data's year: in 2027, 2024 falls out.
+    assert export_static.indexed_ids(conn, "2027-01-02") == {old_many}
+
+    counts = export_static.export_static(conn, tmp_path / "static")
+    assert counts["profiles_indexed"] == 2
+    part = (tmp_path / "static" / "sitemaps" / "sitemap-1.xml").read_text(encoding="utf-8")
+    assert f"/employers/{recent}<" in part and f"/employers/{old_many}<" in part
+    assert f"/employers/{old}<" not in part and f"/employers/{old_refused}<" not in part
+
+    def profile(eid):
+        shard = json.loads((tmp_path / "static" / "profiles" / f"{export_static.shard_key(eid)}.json").read_text(encoding="utf-8"))
+        return shard[eid]
+
+    assert profile(old)["noindex"] is True and profile(old_refused)["noindex"] is True
+    assert "noindex" not in profile(recent) and "noindex" not in profile(old_many)
+    # Every profile is still written, and the directory still lists all four.
+    directory = json.loads((tmp_path / "static" / "directory" / "bc" / "1.json").read_text(encoding="utf-8"))
+    assert {r["id"] for r in directory["rows"]} == {recent, old, old_many, old_refused}

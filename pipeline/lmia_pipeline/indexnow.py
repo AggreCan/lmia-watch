@@ -17,7 +17,7 @@ writes employers.updated_at only when something on the profile changed, and a
 new employer row gets the stamp of its insert), plus the home, search, trends,
 occupations, places, releases and program pages, which change every night. At
 most CAP URLs a night, the most recently changed first; employers beyond the
-cap wait for the sitemap, which lists every profile with its updated_at.
+cap wait for the sitemap, which lists every indexed profile with its updated_at.
 
 Nothing here raises. Every answer becomes an outcome the run status records:
 "submitted <n> URLs", "rejected (<status>)" (the key file or the payload is

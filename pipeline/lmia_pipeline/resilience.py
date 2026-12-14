@@ -989,7 +989,7 @@ def attention_items(status: Any) -> list[str]:
         items.append("Worker metrics: failed (caught up next run)")
     # Only a rejection: the key file or the payload is wrong and stays wrong
     # until fixed. A rate limit or a failed request clears by itself, and the
-    # sitemap still carries every page meanwhile.
+    # sitemap still carries every indexed page meanwhile.
     indexnow_outcome = status.get("indexnow")
     if isinstance(indexnow_outcome, str) and indexnow_outcome.startswith("rejected"):
         items.append("IndexNow: rejected; check the key file")

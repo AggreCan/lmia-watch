@@ -28,8 +28,9 @@ Output tree (under data/out/static):
   clusters/latest.json, clusters/since_2023q4.json   per postal area counts
   areas/<FSA>.json                   rows for one postal area, latest scope, capped
   profiles/<abc>.json                employer profiles keyed by id, sharded on id characters 5 to 7, with the
-                                     public records matched to each (grants, Alberta accounts, US carrier records)
-                                     and up to five related employers (directory.py)
+                                     public records matched to each (grants, Alberta accounts, US carrier records),
+                                     up to five related employers (directory.py) and "noindex": true on a
+                                     profile left out of search engines' indexes (profile_indexed)
   directory/...                      every employer A to Z by province, 200 to a page (directory.py)
   aliases/<abc>.json                 retired employer id -> the live id that took its records,
                                      sharded on the retired id's characters 5 to 7 like the profiles
@@ -39,7 +40,8 @@ Output tree (under data/out/static):
   program/index.json                 the program conditions behind /program (conditions.py)
   notices.json                       IRCC and ESDC news items that name the programs, both languages, with
                                      each feed's state, behind /notices and the home page (sources/notices.py)
-  sitemaps/sitemap-<n>.xml           the fixed pages, every profile URL and the section pages, at most 50,000 per file
+  sitemaps/sitemap-<n>.xml           the fixed pages, every indexed profile URL and the section pages, at most
+                                     50,000 per file
   sitemaps/index.xml                 the sitemap index; the site serves it at /sitemap.xml and the
                                      parts at /sitemap-<n>.xml, since a sitemap may list only URLs
                                      at or below its own directory
@@ -57,6 +59,7 @@ import shutil
 import sqlite3
 from collections import Counter, defaultdict
 from collections.abc import Collection, Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -94,6 +97,15 @@ SITEMAP_PAGES = ["/", "/search", "/map", "/methodology", "/data", "/support", "/
 # Pages whose content follows the nightly data carry its date; the others
 # change only with the code, so they carry none rather than a false one.
 SITEMAP_DATED_PAGES = {"/", "/search", "/map", "/data"}
+
+# Which profiles search engines are asked to index (profile_indexed). Google
+# dropped nearly every page from its index on 2026-11-08 and then crawled about
+# a hundred pages a day, and half the profiles held a single record. Profiles
+# outside the rule stay on the site and in the directory, carry a noindex tag
+# and leave the sitemap. The window is calendar years, so each January the
+# year that falls out takes its small profiles with it.
+INDEX_YEARS_BACK = 2
+INDEX_MIN_RECORDS = 5
 
 
 def _dump(path: Path, obj: object) -> int:
@@ -539,14 +551,45 @@ def profile_carriers(conn: sqlite3.Connection, ids: list[str]) -> dict[str, list
     return out
 
 
-def write_profiles(conn: sqlite3.Connection, out: Path, related: dict[str, list[dict]] | None = None) -> int:
+def profile_indexed(last_seen: str | None, records: int, pending: int, findings: int, data_year: int) -> bool:
+    """True when a profile is offered to search engines: it has a pending
+    posting or an IRCC finding, holds at least INDEX_MIN_RECORDS records
+    (list rows plus Job Bank postings), or its newest record falls in the
+    data's year or the INDEX_YEARS_BACK years before it."""
+    if pending > 0 or findings > 0 or records >= INDEX_MIN_RECORDS:
+        return True
+    year = (last_seen or "")[:4]
+    return year.isdigit() and int(year) >= data_year - INDEX_YEARS_BACK
+
+
+def indexed_ids(conn: sqlite3.Connection, data_as_of: str | None) -> set[str]:
+    """The ids of the profiles profile_indexed keeps, judged against the
+    data's year (today's UTC year when the data carries no date)."""
+    day = _lastmod(data_as_of)
+    year = int(day[:4]) if day else datetime.now(timezone.utc).year
+    rows = conn.execute(
+        "SELECT e.id, e.last_seen, e.pending_count, e.finding_count, COALESCE(r.n, 0) + COALESCE(p.n, 0) "
+        "FROM employers e "
+        "LEFT JOIN (SELECT employer_id, COUNT(*) AS n FROM esdc_records GROUP BY employer_id) r ON r.employer_id = e.id "
+        "LEFT JOIN (SELECT employer_id, COUNT(*) AS n FROM jobbank_postings GROUP BY employer_id) p ON p.employer_id = e.id")
+    return {eid for eid, last_seen, pending, findings, records in rows
+            if profile_indexed(last_seen, records, pending, findings, year)}
+
+
+def write_profiles(conn: sqlite3.Connection, out: Path, related: dict[str, list[dict]] | None = None,
+                   indexed: Collection[str] | None = None) -> int:
     """One JSON file per shard, keyed by employer id, with the full history.
 
     `related` holds each employer's related employers (directory.related),
     computed once for the whole export; an employer without any, or a night
     the related section failed, writes the profile without the key.
+    `indexed` names the profiles offered to search engines (indexed_ids,
+    from the data's date when not given); any other profile gets
+    "noindex": true, and an indexed one no key, so its bytes stay as they were.
     """
     related = related or {}
+    if indexed is None:
+        indexed = indexed_ids(conn, get_meta(conn, "data_as_of"))
     published = {r["resource_id"]: r["published"] for r in conn.execute("SELECT resource_id, published FROM esdc_resources")}
     employers = conn.execute("SELECT * FROM employers ORDER BY id").fetchall()
     shards: dict[str, list[sqlite3.Row]] = defaultdict(list)
@@ -618,6 +661,8 @@ def write_profiles(conn: sqlite3.Connection, out: Path, related: dict[str, list[
                 shard[eid]["designated"] = designated[eid]
             if related.get(eid):
                 shard[eid]["related"] = related[eid]
+            if eid not in indexed:
+                shard[eid]["noindex"] = True
         _dump(out / "profiles" / f"{key}.json", shard)
         written += 1
     return written
@@ -673,15 +718,19 @@ def _lastmod(value: str | None) -> str | None:
 
 
 def sitemap_entries(conn: sqlite3.Connection, data_as_of: str | None,
-                    skip: Collection[str] = ()) -> list[tuple[str, str | None]]:
-    """(path, lastmod) for the fixed pages, the release pages, then every profile in id order.
+                    skip: Collection[str] = (), indexed: Collection[str] | None = None) -> list[tuple[str, str | None]]:
+    """(path, lastmod) for the fixed pages, the release pages, then every indexed profile in id order.
 
     A profile's lastmod is the employer row's updated_at, which status.recompute
     rewrites only when something on the profile changed. `skip` names sections
     whose files were not written tonight (see _write_static), so their pages
     are left out rather than listed while they answer "not published".
+    `indexed` names the profiles to list (indexed_ids when not given); the
+    others carry a noindex tag, and a sitemap must not offer those.
     """
     dated = _lastmod(data_as_of)
+    if indexed is None:
+        indexed = indexed_ids(conn, data_as_of)
     entries: list[tuple[str, str | None]] = [(p, dated if p in SITEMAP_DATED_PAGES else None) for p in SITEMAP_PAGES]
     # Feeds and the browser watchlist. The feed list follows the nightly data;
     # the watchlist page changes only with the code.
@@ -706,7 +755,7 @@ def sitemap_entries(conn: sqlite3.Connection, data_as_of: str | None,
     if "notices" not in skip and get_meta(conn, "notices_last_run"):
         entries.append(("/notices", notices.sitemap_lastmod(conn, data_as_of)))
     entries += [(f"/employers/{r['id']}", _lastmod(r["updated_at"]))
-                for r in conn.execute("SELECT id, updated_at FROM employers ORDER BY id")]
+                for r in conn.execute("SELECT id, updated_at FROM employers ORDER BY id") if r["id"] in indexed]
     # Occupation and place pages at or above the record threshold, each dated
     # by its newest record, and their two index pages (places.py).
     if "places" not in skip:
@@ -732,7 +781,8 @@ def _entry(tag: str, loc: str, lastmod: str | None) -> str:
 
 
 def write_sitemaps(conn: sqlite3.Connection, out: Path, base_url: str, data_as_of: str | None,
-                   max_urls: int = SITEMAP_MAX_URLS, skip: Collection[str] = ()) -> dict[str, int]:
+                   max_urls: int = SITEMAP_MAX_URLS, skip: Collection[str] = (),
+                   indexed: Collection[str] | None = None) -> dict[str, int]:
     """Write sitemaps/sitemap-<n>.xml and the index that lists them.
 
     URLs are absolute, as the protocol requires, on `base_url`. The index names
@@ -740,7 +790,7 @@ def write_sitemaps(conn: sqlite3.Connection, out: Path, base_url: str, data_as_o
     the newest lastmod inside that part.
     """
     base = base_url.rstrip("/")
-    entries = sitemap_entries(conn, data_as_of, skip)
+    entries = sitemap_entries(conn, data_as_of, skip, indexed)
     folder = out / "sitemaps"
     folder.mkdir(parents=True, exist_ok=True)
     index: list[str] = []
@@ -845,7 +895,10 @@ def _write_static(conn: sqlite3.Connection, out: Path) -> dict[str, int]:
             log.exception("export: the %s section failed", name)
             failed.add(name)
             log_run(conn, f"export_{name}", detail=f"{type(exc).__name__}: {exc}"[:900], ok=False)
-    counts["profile_shards"] = write_profiles(conn, out, related)
-    counts.update(write_sitemaps(conn, out, config.SITE_URL, stats["data_as_of"], skip=failed))
+    # One judgment for the noindex flags and the sitemap, so the two agree.
+    indexed = indexed_ids(conn, stats["data_as_of"])
+    counts["profile_shards"] = write_profiles(conn, out, related, indexed)
+    counts.update(write_sitemaps(conn, out, config.SITE_URL, stats["data_as_of"], skip=failed, indexed=indexed))
     counts["employers"] = stats["counts"]["employers"]
+    counts["profiles_indexed"] = len(indexed)
     return counts

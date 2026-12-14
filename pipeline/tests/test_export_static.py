@@ -112,6 +112,10 @@ def test_static_export_tree(conn, tmp_path):
     assert prof["employer"]["display_name"] == "Gamma Old Co"
     assert prof["esdc"][0]["period"] == "2019Q2" and prof["esdc"][0]["published"] == "2026-07-21"
     assert prof["indicators"] == [] and prof["postings"] == []
+    # One record from 2019: kept on the site, offered to no search engine. The
+    # pending employer is offered whatever the year.
+    assert prof["noindex"] is True
+    assert "noindex" not in load(out, f"profiles/{export_static.shard_key(b)}.json")[b]
     assert counts["profile_shards"] >= 1 and counts["areas"] == 2
 
     # Deterministic: a second export produces identical bytes.
